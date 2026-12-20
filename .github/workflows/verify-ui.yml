@@ -71,19 +71,25 @@ jobs:
             set -e
             mkdir -p screenshots
             adb install -r build/spotify-md3-widget.apk
+            adb shell settings put global anr_show_background 0
+            adb shell settings put secure show_first_crash_dialog 0
             adb shell cmd uimode night yes
             sleep 6
+            adb shell input keyevent KEYCODE_HOME
+            sleep 2
+            adb shell input keyevent KEYCODE_BACK
             adb shell am start -n com.custom.spotifymd3widget/.MainActivity --ez demo_preview true
             sleep 4
             adb exec-out screencap -p > screenshots/preview_top.png
             adb shell input swipe 540 1900 540 250 350
             sleep 2
             adb exec-out screencap -p > screenshots/preview_gallery.png
-            adb shell screenrecord --time-limit 2 /sdcard/wave.mp4
-            adb pull /sdcard/wave.mp4 screenshots/wave.mp4
-            adb shell rm /sdcard/wave.mp4
-            ffmpeg -y -i screenshots/wave.mp4 -vf "fps=15,crop=iw:ih*0.32:0:ih*0.65,scale=540:-1,tile=2x8" -frames:v 1 -update 1 screenshots/wave_frames.png
-            rm -f screenshots/wave.mp4
+            for i in 1 2 3 4 5 6 7 8 9 10 11 12; do
+              adb exec-out screencap -p > "screenshots/f_${i}.png"
+              sleep 0.05
+            done
+            ffmpeg -y -i "screenshots/f_%d.png" -vf "crop=iw:ih*0.32:0:ih*0.65,scale=540:-1,tile=2x6" -frames:v 1 -update 1 screenshots/wave_frames.png
+            rm -f screenshots/f_*.png
             ls -lh screenshots/
 
       - name: Upload UI Screenshots
