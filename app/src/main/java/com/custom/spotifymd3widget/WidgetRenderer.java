@@ -152,10 +152,20 @@ public final class WidgetRenderer {
             if (hasDuration) {
                 float fraction = livePos / (float) state.durationMs;
                 boolean compact = (kind == LayoutKind.MEDIUM);
-                int bmpW = (kind == LayoutKind.LARGE) ? 340 : (kind == LayoutKind.SQUARE ? 240 : 260);
-                int bmpH = (kind == LayoutKind.LARGE) ? 28 : (kind == LayoutKind.SQUARE ? 24 : 18);
+                float barWidthDp;
+                float barHeightDp;
+                if (kind == LayoutKind.LARGE) {
+                    barWidthDp = Math.max(80f, controlsWidth - 80f);
+                    barHeightDp = 16f;
+                } else if (kind == LayoutKind.SQUARE) {
+                    barWidthDp = controlsWidth;
+                    barHeightDp = 16f;
+                } else {
+                    barWidthDp = controlsWidth;
+                    barHeightDp = 12f;
+                }
                 Bitmap waveBmp = SquigglyProgressRenderer.render(
-                        ctx, fraction, state.isPlaying, ProgressTicker.wavePhase, bmpW, bmpH, compact
+                        ctx, fraction, state.isPlaying, ProgressTicker.wavePhase, barWidthDp, barHeightDp, compact
                 );
                 views.setViewVisibility(R.id.progress_bar, View.VISIBLE);
                 views.setImageViewBitmap(R.id.progress_bar, waveBmp);

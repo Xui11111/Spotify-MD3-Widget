@@ -82,9 +82,10 @@
 
         <TextView
             android:id="@+id/time_elapsed"
-            android:layout_width="wrap_content"
+            android:layout_width="34dp"
             android:layout_height="wrap_content"
             android:fontFamily="google-sans-text"
+            android:gravity="start|center_vertical"
             android:includeFontPadding="false"
             android:text="0:00"
             android:textColor="@color/md3_on_surface_variant"
@@ -94,17 +95,18 @@
             android:id="@+id/progress_bar"
             android:layout_width="0dp"
             android:layout_height="16dp"
-            android:layout_marginStart="8dp"
-            android:layout_marginEnd="8dp"
+            android:layout_marginStart="6dp"
+            android:layout_marginEnd="6dp"
             android:layout_weight="1"
             android:importantForAccessibility="no"
-            android:scaleType="fitXY" />
+            android:scaleType="fitCenter" />
 
         <TextView
             android:id="@+id/time_duration"
-            android:layout_width="wrap_content"
+            android:layout_width="34dp"
             android:layout_height="wrap_content"
             android:fontFamily="google-sans-text"
+            android:gravity="end|center_vertical"
             android:includeFontPadding="false"
             android:text="0:00"
             android:textColor="@color/md3_on_surface_variant"
