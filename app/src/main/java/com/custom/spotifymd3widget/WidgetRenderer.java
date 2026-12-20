@@ -109,18 +109,41 @@ public final class WidgetRenderer {
             }
         }
 
+        String pressed = (widgetId >= 0 && PressAnimator.pressedWidgetId == widgetId)
+                ? PressAnimator.pressedCap
+                : null;
+
         views.setInt(
-                R.id.cap_play,
+                R.id.cap_prev,
                 "setBackgroundResource",
-                state.isPlaying ? R.drawable.cap_play_playing : R.drawable.cap_play_paused
+                "prev".equals(pressed) ? R.drawable.cap_prev_pressed : R.drawable.cap_prev
         );
+        views.setInt(
+                R.id.cap_next,
+                "setBackgroundResource",
+                "next".equals(pressed) ? R.drawable.cap_next_pressed : R.drawable.cap_next
+        );
+        int playBg;
+        if (state.isPlaying) {
+            playBg = "play".equals(pressed) ? R.drawable.cap_play_playing_pressed : R.drawable.cap_play_playing;
+        } else {
+            playBg = "play".equals(pressed) ? R.drawable.cap_play_paused_pressed : R.drawable.cap_play_paused;
+        }
+        views.setInt(R.id.cap_play, "setBackgroundResource", playBg);
 
         if (kind == LayoutKind.LARGE) {
             views.setInt(
-                    R.id.cap_like,
+                    R.id.cap_shuffle,
                     "setBackgroundResource",
-                    state.liked ? R.drawable.cap_like_on : R.drawable.cap_like_off
+                    "shuffle".equals(pressed) ? R.drawable.cap_shuffle_pressed : R.drawable.cap_shuffle
             );
+            int likeBg;
+            if (state.liked) {
+                likeBg = "like".equals(pressed) ? R.drawable.cap_like_on_pressed : R.drawable.cap_like_on;
+            } else {
+                likeBg = "like".equals(pressed) ? R.drawable.cap_like_off_pressed : R.drawable.cap_like_off;
+            }
+            views.setInt(R.id.cap_like, "setBackgroundResource", likeBg);
         }
 
         if (kind != LayoutKind.SMALL) {
