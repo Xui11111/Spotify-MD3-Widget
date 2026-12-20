@@ -80,6 +80,7 @@ public class SpotifyMd3WidgetProvider extends AppWidgetProvider {
     ) {
         PendingResult pr = goAsync();
         executeMediaCommand(context, command);
+        ProgressTicker.sync(context);
         PressAnimator.press(context.getApplicationContext(), widgetId, capName, pr);
     }
 

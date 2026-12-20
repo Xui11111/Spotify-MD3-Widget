@@ -34,6 +34,10 @@ public final class PressAnimator {
 
     private PressAnimator() {}
 
+    public static boolean isAnimating() {
+        return pressedCap != null || armsVisible > 0;
+    }
+
     public static void press(Context context, int widgetId, String cap, BroadcastReceiver.PendingResult pr) {
         appContext = context.getApplicationContext();
         HANDLER.removeCallbacksAndMessages(null);

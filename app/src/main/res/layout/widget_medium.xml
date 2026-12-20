@@ -7,7 +7,10 @@
     android:clipToOutline="true"
     android:gravity="center_vertical"
     android:orientation="horizontal"
-    android:padding="10dp">
+    android:paddingStart="10dp"
+    android:paddingTop="8dp"
+    android:paddingEnd="10dp"
+    android:paddingBottom="8dp">
 
     <ImageView
         android:id="@+id/album_art"
@@ -42,7 +45,7 @@
                 android:maxLines="1"
                 android:text="@string/default_title"
                 android:textColor="@color/md3_on_surface"
-                android:textSize="15sp" />
+                android:textSize="14sp" />
 
             <TextView
                 android:id="@+id/track_artist"
@@ -55,14 +58,22 @@
                 android:maxLines="1"
                 android:text="@string/default_artist"
                 android:textColor="@color/md3_on_surface_variant"
-                android:textSize="12sp" />
+                android:textSize="11.5sp" />
         </LinearLayout>
+
+        <ImageView
+            android:id="@+id/progress_bar"
+            android:layout_width="match_parent"
+            android:layout_height="8dp"
+            android:layout_marginTop="3dp"
+            android:importantForAccessibility="no"
+            android:scaleType="fitXY" />
 
         <LinearLayout
             android:id="@+id/controls_row"
             android:layout_width="match_parent"
-            android:layout_height="36dp"
-            android:layout_marginTop="4dp"
+            android:layout_height="33dp"
+            android:layout_marginTop="3dp"
             android:animateLayoutChanges="true"
             android:gravity="center"
             android:orientation="horizontal">

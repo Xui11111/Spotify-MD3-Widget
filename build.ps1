@@ -29,7 +29,7 @@ Write-Host "[1/7] aapt2 compile"
 if ($LASTEXITCODE -ne 0) { throw "aapt2 compile failed" }
 
 Write-Host "[2/7] aapt2 link"
-& "$bt\aapt2.exe" link -o "$build\unsigned.apk" -I $androidJar --manifest "$root\app\src\main\AndroidManifest.xml" --java "$build\gen" --min-sdk-version 31 --target-sdk-version 35 --version-code 2 --version-name 2.0 "$build\res.zip"
+& "$bt\aapt2.exe" link -o "$build\unsigned.apk" -I $androidJar --manifest "$root\app\src\main\AndroidManifest.xml" --java "$build\gen" --min-sdk-version 31 --target-sdk-version 35 --version-code 3 --version-name 2.1 "$build\res.zip"
 if ($LASTEXITCODE -ne 0) { throw "aapt2 link failed" }
 
 Write-Host "[3/7] javac"

@@ -4,6 +4,7 @@ import android.app.PendingIntent;
 import android.appwidget.AppWidgetManager;
 import android.content.Context;
 import android.content.Intent;
+import android.graphics.Bitmap;
 import android.net.Uri;
 import android.os.Bundle;
 import android.util.SizeF;
@@ -120,6 +121,32 @@ public final class WidgetRenderer {
                     "setBackgroundResource",
                     state.liked ? R.drawable.cap_like_on : R.drawable.cap_like_off
             );
+        }
+
+        if (kind != LayoutKind.SMALL) {
+            long livePos = SpotifyStateStore.computeLivePositionMs(state);
+            boolean hasDuration = state.durationMs > 0L;
+            if (hasDuration) {
+                float fraction = livePos / (float) state.durationMs;
+                boolean compact = (kind == LayoutKind.MEDIUM);
+                int bmpW = (kind == LayoutKind.LARGE) ? 340 : (kind == LayoutKind.SQUARE ? 240 : 260);
+                int bmpH = (kind == LayoutKind.LARGE) ? 28 : (kind == LayoutKind.SQUARE ? 24 : 18);
+                Bitmap waveBmp = SquigglyProgressRenderer.render(
+                        ctx, fraction, state.isPlaying, ProgressTicker.wavePhase, bmpW, bmpH, compact
+                );
+                views.setViewVisibility(R.id.progress_bar, View.VISIBLE);
+                views.setImageViewBitmap(R.id.progress_bar, waveBmp);
+                if (kind == LayoutKind.LARGE) {
+                    views.setViewVisibility(R.id.progress_row, View.VISIBLE);
+                    views.setTextViewText(R.id.time_elapsed, SquigglyProgressRenderer.formatTime(livePos));
+                    views.setTextViewText(R.id.time_duration, SquigglyProgressRenderer.formatTime(state.durationMs));
+                }
+            } else {
+                views.setViewVisibility(R.id.progress_bar, View.GONE);
+                if (kind == LayoutKind.LARGE) {
+                    views.setViewVisibility(R.id.progress_row, View.GONE);
+                }
+            }
         }
 
         // 3. Visible capsules and width math

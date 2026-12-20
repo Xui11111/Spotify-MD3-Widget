@@ -1,14 +1,20 @@
 package com.custom.spotifymd3widget;
 
+import android.content.BroadcastReceiver;
 import android.content.ComponentName;
 import android.content.Context;
+import android.content.Intent;
+import android.content.IntentFilter;
 import android.graphics.Bitmap;
+import android.media.MediaDescription;
 import android.media.MediaMetadata;
 import android.media.session.MediaController;
+import android.media.session.MediaSession;
 import android.media.session.MediaSessionManager;
 import android.media.session.PlaybackState;
 import android.os.Handler;
 import android.os.Looper;
+import android.os.SystemClock;
 import android.provider.Settings;
 import android.service.notification.NotificationListenerService;
 import android.util.Log;
@@ -19,10 +25,19 @@ import java.util.Locale;
 public class SpotifyMediaListenerService extends NotificationListenerService {
     private static final String TAG = "SpotifyMd3Listener";
     public static final String SPOTIFY_PACKAGE = "com.spotify.music";
+    private static final int[] QUEUE_PRELOAD_OFFSETS = {1, 2, -1, 3, -2};
 
     private MediaSessionManager mediaSessionManager;
     private MediaController spotifyController;
     private final Handler mainHandler = new Handler(Looper.getMainLooper());
+    private boolean screenReceiverRegistered = false;
+
+    private final BroadcastReceiver screenStateReceiver = new BroadcastReceiver() {
+        @Override
+        public void onReceive(Context context, Intent intent) {
+            ProgressTicker.sync(context);
+        }
+    };
 
     private final MediaSessionManager.OnActiveSessionsChangedListener sessionsListener =
             this::attachSpotifyController;
@@ -39,6 +54,11 @@ public class SpotifyMediaListenerService extends NotificationListenerService {
         }
 
         @Override
+        public void onQueueChanged(List<MediaSession.QueueItem> queue) {
+            preloadQueueArt(SpotifyMediaListenerService.this, spotifyController);
+        }
+
+        @Override
         public void onSessionDestroyed() {
             detachSpotifyController();
             SpotifyStateStore.State prev = SpotifyStateStore.load(SpotifyMediaListenerService.this);
@@ -51,6 +71,7 @@ public class SpotifyMediaListenerService extends NotificationListenerService {
                     false,
                     false
             );
+            ProgressTicker.sync(SpotifyMediaListenerService.this);
             SpotifyMd3WidgetProvider.updateAllWidgets(SpotifyMediaListenerService.this);
         }
     };
@@ -59,6 +80,7 @@ public class SpotifyMediaListenerService extends NotificationListenerService {
     public void onListenerConnected() {
         super.onListenerConnected();
         Log.i(TAG, "Notification listener connected");
+        registerScreenReceiver();
         registerSessionListener();
     }
 
@@ -67,12 +89,35 @@ public class SpotifyMediaListenerService extends NotificationListenerService {
         super.onListenerDisconnected();
         Log.i(TAG, "Notification listener disconnected");
         unregisterSessionListener();
+        unregisterScreenReceiver();
     }
 
     @Override
     public void onDestroy() {
         unregisterSessionListener();
+        unregisterScreenReceiver();
         super.onDestroy();
+    }
+
+    private void registerScreenReceiver() {
+        if (screenReceiverRegistered) return;
+        try {
+            IntentFilter filter = new IntentFilter();
+            filter.addAction(Intent.ACTION_SCREEN_ON);
+            filter.addAction(Intent.ACTION_SCREEN_OFF);
+            registerReceiver(screenStateReceiver, filter);
+            screenReceiverRegistered = true;
+        } catch (Throwable ignored) {
+        }
+    }
+
+    private void unregisterScreenReceiver() {
+        if (!screenReceiverRegistered) return;
+        try {
+            unregisterReceiver(screenStateReceiver);
+        } catch (Throwable ignored) {
+        }
+        screenReceiverRegistered = false;
     }
 
     private void registerSessionListener() {
@@ -136,11 +181,80 @@ public class SpotifyMediaListenerService extends NotificationListenerService {
         if (controller == null) {
             SpotifyStateStore.State prev = SpotifyStateStore.load(this);
             SpotifyStateStore.save(this, prev.title, prev.artist, false, false, false, false);
+            ProgressTicker.sync(this);
             SpotifyMd3WidgetProvider.updateAllWidgets(this);
             return;
         }
         saveControllerState(this, controller, forceArtUpdate);
+        ProgressTicker.sync(this);
         SpotifyMd3WidgetProvider.updateAllWidgets(this);
+        if (forceArtUpdate) {
+            preloadQueueArt(this, controller);
+        }
+    }
+
+    private static void preloadQueueArt(Context context, MediaController controller) {
+        if (controller == null) return;
+        List<MediaSession.QueueItem> queue;
+        try {
+            queue = controller.getQueue();
+        } catch (Throwable t) {
+            return;
+        }
+        if (queue == null || queue.isEmpty()) return;
+
+        PlaybackState ps = controller.getPlaybackState();
+        long activeQueueId = (ps != null) ? ps.getActiveQueueItemId() : MediaSession.QueueItem.UNKNOWN_ID;
+        SpotifyStateStore.State current = SpotifyStateStore.load(context);
+        String currentKey = SpotifyStateStore.normalizeTrackKey(current.title, current.artist);
+
+        int activeIdx = -1;
+        if (activeQueueId != MediaSession.QueueItem.UNKNOWN_ID) {
+            for (int i = 0; i < queue.size(); i++) {
+                if (queue.get(i).getQueueId() == activeQueueId) {
+                    activeIdx = i;
+                    break;
+                }
+            }
+        }
+        if (activeIdx < 0) {
+            for (int i = 0; i < queue.size(); i++) {
+                MediaDescription d = queue.get(i).getDescription();
+                String t = d.getTitle() != null ? d.getTitle().toString() : "";
+                String a = d.getSubtitle() != null ? d.getSubtitle().toString() : "";
+                if (currentKey.equals(SpotifyStateStore.normalizeTrackKey(t, a))) {
+                    activeIdx = i;
+                    break;
+                }
+            }
+        }
+        if (activeIdx < 0) activeIdx = 0;
+
+        final Context appCtx = context.getApplicationContext();
+        for (int offset : QUEUE_PRELOAD_OFFSETS) {
+            int idx = activeIdx + offset;
+            if (idx < 0 || idx >= queue.size()) continue;
+            MediaDescription desc = queue.get(idx).getDescription();
+            if (desc == null) continue;
+            String qTitle = desc.getTitle() != null ? desc.getTitle().toString() : "";
+            String qArtist = desc.getSubtitle() != null ? desc.getSubtitle().toString() : "";
+            if (qTitle.trim().isEmpty()) continue;
+
+            String qTrackKey = SpotifyStateStore.normalizeTrackKey(qTitle, qArtist);
+            if (SpotifyStateStore.hasCachedArt(appCtx, qTrackKey)) continue;
+
+            Bitmap iconBmp = desc.getIconBitmap();
+            String iconUri = desc.getIconUri() != null ? desc.getIconUri().toString() : null;
+            Log.i(TAG, "preloadQueue track=" + qTrackKey + " hasBmp=" + (iconBmp != null) + " uri=" + iconUri);
+
+            if (iconBmp != null) {
+                SpotifyStateStore.cacheBitmapOnlyAsync(appCtx, qTrackKey, iconBmp,
+                        () -> SpotifyMd3WidgetProvider.updateAllWidgets(appCtx));
+            } else if (iconUri != null) {
+                SpotifyStateStore.preloadArtUriAsync(appCtx, qTrackKey, iconUri,
+                        () -> SpotifyMd3WidgetProvider.updateAllWidgets(appCtx));
+            }
+        }
     }
 
     private static boolean isShuffleAction(PlaybackState.CustomAction a) {
@@ -174,6 +288,7 @@ public class SpotifyMediaListenerService extends NotificationListenerService {
         String artist = null;
         Bitmap art = null;
         String artUriStr = null;
+        Long durationMs = null;
 
         if (metadata != null) {
             title = metadata.getString(MediaMetadata.METADATA_KEY_TITLE);
@@ -186,6 +301,10 @@ public class SpotifyMediaListenerService extends NotificationListenerService {
             }
             if (artist == null && metadata.getDescription().getSubtitle() != null) {
                 artist = metadata.getDescription().getSubtitle().toString();
+            }
+            long rawDuration = metadata.getLong(MediaMetadata.METADATA_KEY_DURATION);
+            if (rawDuration > 0L) {
+                durationMs = rawDuration;
             }
 
             art = metadata.getBitmap(MediaMetadata.METADATA_KEY_ALBUM_ART);
@@ -209,6 +328,16 @@ public class SpotifyMediaListenerService extends NotificationListenerService {
         int stateCode = (ps != null) ? ps.getState() : PlaybackState.STATE_NONE;
         boolean isPlaying = (stateCode == PlaybackState.STATE_PLAYING
                 || stateCode == PlaybackState.STATE_BUFFERING);
+
+        Long positionMs = null;
+        Long posUpdateTimeMs = null;
+        Float playbackSpeed = null;
+        if (ps != null) {
+            positionMs = Math.max(0L, ps.getPosition());
+            long lastUpdate = ps.getLastPositionUpdateTime();
+            posUpdateTimeMs = (lastUpdate > 0L) ? lastUpdate : SystemClock.elapsedRealtime();
+            playbackSpeed = (ps.getPlaybackSpeed() > 0f) ? ps.getPlaybackSpeed() : 1f;
+        }
 
         boolean hasShuffle = false;
         boolean hasLike = false;
@@ -239,7 +368,11 @@ public class SpotifyMediaListenerService extends NotificationListenerService {
                 isPlaying,
                 hasShuffle,
                 hasLike,
-                liked
+                liked,
+                durationMs,
+                positionMs,
+                posUpdateTimeMs,
+                playbackSpeed
         );
 
         SpotifyStateStore.State saved = SpotifyStateStore.load(context);
@@ -301,5 +434,7 @@ public class SpotifyMediaListenerService extends NotificationListenerService {
         MediaController controller = getSpotifyController(context);
         if (controller == null) return;
         saveControllerState(context, controller, true);
+        ProgressTicker.sync(context);
+        preloadQueueArt(context, controller);
     }
 }

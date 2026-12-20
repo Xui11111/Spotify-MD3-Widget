@@ -13,6 +13,7 @@ import android.graphics.Shader;
 import android.net.Uri;
 import android.os.Handler;
 import android.os.Looper;
+import android.os.SystemClock;
 
 import java.io.ByteArrayOutputStream;
 import java.io.File;
@@ -26,6 +27,8 @@ import java.security.MessageDigest;
 import java.util.Arrays;
 import java.util.Comparator;
 import java.util.Locale;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
@@ -39,16 +42,22 @@ public final class SpotifyStateStore {
     private static final String KEY_HAS_SHUFFLE = "has_shuffle";
     private static final String KEY_HAS_LIKE = "has_like";
     private static final String KEY_LIKED = "liked";
+    private static final String KEY_DURATION_MS = "duration_ms";
+    private static final String KEY_POSITION_MS = "position_ms";
+    private static final String KEY_POS_UPDATE_TIME = "pos_update_time_ms";
+    private static final String KEY_PLAYBACK_SPEED = "playback_speed";
 
     public static final String ART_FILE_NAME = "album_art.webp";
     private static final String ART_TMP_NAME = "album_art.tmp";
     private static final String ART_CACHE_DIR = "art_cache";
-    private static final int MAX_CACHE_FILES = 24;
+    private static final int MAX_CACHE_FILES = 48;
     private static final int ART_SIZE_PX = 192;
     private static final float ART_CORNER_RADIUS_PX = 48f;
     private static final int WEBP_QUALITY = 88;
 
     private static final ExecutorService ART_EXECUTOR = Executors.newSingleThreadExecutor();
+    private static final ExecutorService PRELOAD_EXECUTOR = Executors.newSingleThreadExecutor();
+    private static final Set<String> PRELOADING_KEYS = ConcurrentHashMap.newKeySet();
     private static final Handler MAIN_HANDLER = new Handler(Looper.getMainLooper());
 
     public static final class State {
@@ -58,15 +67,24 @@ public final class SpotifyStateStore {
         public final boolean hasShuffle;
         public final boolean hasLike;
         public final boolean liked;
+        public final long durationMs;
+        public final long positionMs;
+        public final long positionUpdateTimeMs;
+        public final float playbackSpeed;
 
         public State(String title, String artist, boolean isPlaying,
-                     boolean hasShuffle, boolean hasLike, boolean liked) {
+                     boolean hasShuffle, boolean hasLike, boolean liked,
+                     long durationMs, long positionMs, long positionUpdateTimeMs, float playbackSpeed) {
             this.title = title;
             this.artist = artist;
             this.isPlaying = isPlaying;
             this.hasShuffle = hasShuffle;
             this.hasLike = hasLike;
             this.liked = liked;
+            this.durationMs = durationMs;
+            this.positionMs = positionMs;
+            this.positionUpdateTimeMs = positionUpdateTimeMs;
+            this.playbackSpeed = playbackSpeed;
         }
     }
 
@@ -86,6 +104,22 @@ public final class SpotifyStateStore {
             Boolean hasShuffle,
             Boolean hasLike,
             Boolean liked
+    ) {
+        save(context, title, artist, isPlaying, hasShuffle, hasLike, liked, null, null, null, null);
+    }
+
+    public static void save(
+            Context context,
+            String title,
+            String artist,
+            boolean isPlaying,
+            Boolean hasShuffle,
+            Boolean hasLike,
+            Boolean liked,
+            Long durationMs,
+            Long positionMs,
+            Long positionUpdateTimeMs,
+            Float playbackSpeed
     ) {
         SharedPreferences prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
         String safeTitle = (title != null && !title.trim().isEmpty())
@@ -110,6 +144,10 @@ public final class SpotifyStateStore {
         if (hasShuffle != null) editor.putBoolean(KEY_HAS_SHUFFLE, hasShuffle);
         if (hasLike != null) editor.putBoolean(KEY_HAS_LIKE, hasLike);
         if (liked != null) editor.putBoolean(KEY_LIKED, liked);
+        if (durationMs != null) editor.putLong(KEY_DURATION_MS, Math.max(0L, durationMs));
+        if (positionMs != null) editor.putLong(KEY_POSITION_MS, Math.max(0L, positionMs));
+        if (positionUpdateTimeMs != null) editor.putLong(KEY_POS_UPDATE_TIME, positionUpdateTimeMs);
+        if (playbackSpeed != null) editor.putFloat(KEY_PLAYBACK_SPEED, playbackSpeed > 0f ? playbackSpeed : 1f);
 
         editor.apply();
     }
@@ -124,7 +162,28 @@ public final class SpotifyStateStore {
         boolean hasShuffle = prefs.getBoolean(KEY_HAS_SHUFFLE, false);
         boolean hasLike = prefs.getBoolean(KEY_HAS_LIKE, false);
         boolean liked = prefs.getBoolean(KEY_LIKED, false);
-        return new State(title, artist, isPlaying, hasShuffle, hasLike, liked);
+        long durationMs = prefs.getLong(KEY_DURATION_MS, 0L);
+        long positionMs = prefs.getLong(KEY_POSITION_MS, 0L);
+        long posUpdateTimeMs = prefs.getLong(KEY_POS_UPDATE_TIME, 0L);
+        float playbackSpeed = prefs.getFloat(KEY_PLAYBACK_SPEED, 1f);
+        return new State(
+                title, artist, isPlaying, hasShuffle, hasLike, liked,
+                durationMs, positionMs, posUpdateTimeMs, playbackSpeed
+        );
+    }
+
+    public static long computeLivePositionMs(State s) {
+        if (s == null || s.durationMs <= 0L) return 0L;
+        if (!s.isPlaying || s.positionUpdateTimeMs <= 0L) {
+            return Math.max(0L, Math.min(s.positionMs, s.durationMs));
+        }
+        long now = SystemClock.elapsedRealtime();
+        if (now < s.positionUpdateTimeMs) {
+            return Math.max(0L, Math.min(s.positionMs, s.durationMs));
+        }
+        long elapsed = now - s.positionUpdateTimeMs;
+        long pos = s.positionMs + (long) (elapsed * s.playbackSpeed);
+        return Math.max(0L, Math.min(pos, s.durationMs));
     }
 
     public static boolean hasArtForTrack(Context context, String trackKey) {
@@ -134,6 +193,12 @@ public final class SpotifyStateStore {
         SharedPreferences prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
         String currentKey = prefs.getString(KEY_ART_KEY, "");
         return currentKey.startsWith(trackKey + "|");
+    }
+
+    public static boolean hasCachedArt(Context context, String trackKey) {
+        if (trackKey == null || trackKey.isEmpty()) return false;
+        File cached = cacheFileForTrack(context, trackKey);
+        return cached.exists() && cached.length() > 0L;
     }
 
     public static boolean tryRestoreCachedArt(Context context, String trackKey) {
@@ -228,6 +293,78 @@ public final class SpotifyStateStore {
         });
     }
 
+    public static void cacheBitmapOnlyAsync(
+            Context context,
+            String trackKey,
+            Bitmap rawBitmap,
+            Runnable onPromoted
+    ) {
+        if (trackKey == null || trackKey.isEmpty() || rawBitmap == null || rawBitmap.isRecycled()) return;
+        final Context appCtx = context.getApplicationContext();
+        if (hasCachedArt(appCtx, trackKey) || !PRELOADING_KEYS.add(trackKey)) return;
+
+        final Bitmap copy;
+        try {
+            Bitmap.Config cfg = rawBitmap.getConfig();
+            copy = rawBitmap.copy(cfg != null ? cfg : Bitmap.Config.ARGB_8888, false);
+        } catch (Throwable t) {
+            PRELOADING_KEYS.remove(trackKey);
+            return;
+        }
+        if (copy == null) {
+            PRELOADING_KEYS.remove(trackKey);
+            return;
+        }
+
+        PRELOAD_EXECUTOR.execute(() -> {
+            try {
+                if (writeCacheOnly(appCtx, trackKey, copy)) {
+                    promoteIfCurrentTrack(appCtx, trackKey, onPromoted);
+                }
+            } finally {
+                copy.recycle();
+                PRELOADING_KEYS.remove(trackKey);
+            }
+        });
+    }
+
+    public static void preloadArtUriAsync(
+            Context context,
+            String trackKey,
+            String uriString,
+            Runnable onPromoted
+    ) {
+        if (trackKey == null || trackKey.isEmpty() || uriString == null || uriString.trim().isEmpty()) return;
+        final Context appCtx = context.getApplicationContext();
+        if (hasCachedArt(appCtx, trackKey) || !PRELOADING_KEYS.add(trackKey)) return;
+
+        PRELOAD_EXECUTOR.execute(() -> {
+            try {
+                Bitmap decoded = decodeFromUri(appCtx, uriString);
+                if (decoded == null) return;
+                try {
+                    if (writeCacheOnly(appCtx, trackKey, decoded)) {
+                        promoteIfCurrentTrack(appCtx, trackKey, onPromoted);
+                    }
+                } finally {
+                    decoded.recycle();
+                }
+            } finally {
+                PRELOADING_KEYS.remove(trackKey);
+            }
+        });
+    }
+
+    private static void promoteIfCurrentTrack(Context appCtx, String trackKey, Runnable onPromoted) {
+        State current = load(appCtx);
+        String currentTrackKey = normalizeTrackKey(current.title, current.artist);
+        if (trackKey.equals(currentTrackKey) && !hasArtForTrack(appCtx, trackKey)) {
+            if (tryRestoreCachedArt(appCtx, trackKey) && onPromoted != null) {
+                MAIN_HANDLER.post(onPromoted);
+            }
+        }
+    }
+
     public static Uri artUri(Context context) {
         File file = new File(context.getCacheDir(), ART_FILE_NAME);
         if (!file.exists()) return null;
@@ -246,6 +383,36 @@ public final class SpotifyStateStore {
             return BitmapFactory.decodeFile(file.getAbsolutePath());
         } catch (Throwable t) {
             return null;
+        }
+    }
+
+    private static synchronized boolean writeCacheOnly(
+            Context context,
+            String trackKey,
+            Bitmap source
+    ) {
+        File cached = cacheFileForTrack(context, trackKey);
+        if (cached.exists() && cached.length() > 0L) return true;
+
+        Bitmap rounded = createRoundedSquareBitmap(source, ART_SIZE_PX, ART_CORNER_RADIUS_PX);
+        try {
+            File tmp = new File(context.getCacheDir(), "preload_" + System.nanoTime() + ".tmp");
+            try (FileOutputStream out = new FileOutputStream(tmp)) {
+                rounded.compress(Bitmap.CompressFormat.WEBP_LOSSY, WEBP_QUALITY, out);
+            }
+            if (!tmp.renameTo(cached)) {
+                if (!copyAtomically(context, tmp, cached)) {
+                    tmp.delete();
+                    return false;
+                }
+                tmp.delete();
+            }
+            trimCache(context);
+            return true;
+        } catch (Throwable ignored) {
+            return false;
+        } finally {
+            rounded.recycle();
         }
     }
 
