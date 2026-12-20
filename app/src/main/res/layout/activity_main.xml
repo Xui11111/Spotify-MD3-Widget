@@ -1,0 +1,174 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/md3_surface"
+    android:fillViewport="true">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_horizontal"
+        android:orientation="vertical"
+        android:padding="20dp">
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="40dp"
+            android:fontFamily="google-sans-medium"
+            android:text="@string/app_name"
+            android:textColor="@color/md3_on_surface"
+            android:textSize="28sp" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:fontFamily="google-sans-text"
+            android:text="@string/widget_description"
+            android:textColor="@color/md3_on_surface_variant"
+            android:textSize="14sp" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="20dp"
+            android:background="@drawable/widget_bg"
+            android:orientation="vertical"
+            android:padding="20dp">
+
+            <TextView
+                android:id="@+id/status_listener"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:fontFamily="google-sans-medium"
+                android:textColor="@color/md3_on_surface"
+                android:textSize="15sp" />
+
+            <TextView
+                android:id="@+id/status_track"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:fontFamily="google-sans-text"
+                android:textColor="@color/md3_on_surface_variant"
+                android:textSize="14sp" />
+        </LinearLayout>
+
+        <Button
+            android:id="@+id/btn_grant_access"
+            android:layout_width="match_parent"
+            android:layout_height="52dp"
+            android:layout_marginTop="20dp"
+            android:background="@drawable/btn_tonal"
+            android:fontFamily="google-sans-medium"
+            android:stateListAnimator="@null"
+            android:text="@string/btn_grant_access"
+            android:textAllCaps="false"
+            android:textColor="@color/md3_on_secondary_container"
+            android:textSize="15sp" />
+
+        <Button
+            android:id="@+id/btn_add_widget"
+            android:layout_width="match_parent"
+            android:layout_height="52dp"
+            android:layout_marginTop="10dp"
+            android:background="@drawable/btn_filled"
+            android:fontFamily="google-sans-medium"
+            android:stateListAnimator="@null"
+            android:text="@string/btn_add_widget"
+            android:textAllCaps="false"
+            android:textColor="@color/md3_on_primary"
+            android:textSize="15sp" />
+
+        <Button
+            android:id="@+id/btn_refresh_widget"
+            android:layout_width="match_parent"
+            android:layout_height="52dp"
+            android:layout_marginTop="10dp"
+            android:background="@drawable/btn_surface_pill"
+            android:fontFamily="google-sans-medium"
+            android:stateListAnimator="@null"
+            android:text="@string/btn_refresh_widget"
+            android:textAllCaps="false"
+            android:textColor="@color/md3_on_surface"
+            android:textSize="15sp" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="28dp"
+            android:layout_marginBottom="12dp"
+            android:fontFamily="google-sans-medium"
+            android:text="@string/section_sizes"
+            android:textColor="@color/md3_on_surface"
+            android:textSize="18sp" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="6dp"
+            android:fontFamily="google-sans-text"
+            android:text="@string/size_small"
+            android:textColor="@color/md3_on_surface_variant"
+            android:textSize="12sp" />
+
+        <FrameLayout
+            android:id="@+id/preview_small"
+            android:layout_width="180dp"
+            android:layout_height="96dp"
+            android:layout_gravity="start"
+            android:layout_marginBottom="16dp" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="6dp"
+            android:fontFamily="google-sans-text"
+            android:text="@string/size_medium"
+            android:textColor="@color/md3_on_surface_variant"
+            android:textSize="12sp" />
+
+        <FrameLayout
+            android:id="@+id/preview_medium"
+            android:layout_width="360dp"
+            android:layout_height="96dp"
+            android:layout_gravity="start"
+            android:layout_marginBottom="16dp" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="6dp"
+            android:fontFamily="google-sans-text"
+            android:text="@string/size_square"
+            android:textColor="@color/md3_on_surface_variant"
+            android:textSize="12sp" />
+
+        <FrameLayout
+            android:id="@+id/preview_square"
+            android:layout_width="180dp"
+            android:layout_height="200dp"
+            android:layout_gravity="start"
+            android:layout_marginBottom="16dp" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="6dp"
+            android:fontFamily="google-sans-text"
+            android:text="@string/size_large"
+            android:textColor="@color/md3_on_surface_variant"
+            android:textSize="12sp" />
+
+        <FrameLayout
+            android:id="@+id/preview_large"
+            android:layout_width="360dp"
+            android:layout_height="200dp"
+            android:layout_gravity="start"
+            android:layout_marginBottom="28dp" />
+
+    </LinearLayout>
+
+</ScrollView>

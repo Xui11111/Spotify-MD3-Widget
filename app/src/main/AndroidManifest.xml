@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    package="com.custom.spotifymd3widget">
+
+    <uses-permission android:name="android.permission.INTERNET" />
+
+    <queries>
+        <package android:name="com.spotify.music" />
+    </queries>
+
+    <application
+        android:allowBackup="true"
+        android:icon="@drawable/ic_launcher_foreground"
+        android:label="@string/app_name"
+        android:supportsRtl="true"
+        android:theme="@style/Theme.SpotifyMd3Widget">
+
+        <activity
+            android:name=".MainActivity"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+
+        <receiver
+            android:name=".SpotifyMd3WidgetProvider"
+            android:exported="true"
+            android:label="@string/widget_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="com.custom.spotifymd3widget.ACTION_PLAY_PAUSE" />
+                <action android:name="com.custom.spotifymd3widget.ACTION_PREV" />
+                <action android:name="com.custom.spotifymd3widget.ACTION_NEXT" />
+                <action android:name="com.custom.spotifymd3widget.ACTION_SHUFFLE" />
+                <action android:name="com.custom.spotifymd3widget.ACTION_LIKE" />
+                <action android:name="com.custom.spotifymd3widget.ACTION_OPEN_SPOTIFY" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/spotify_md3_widget_info" />
+        </receiver>
+
+        <service
+            android:name=".SpotifyMediaListenerService"
+            android:exported="false"
+            android:label="@string/listener_service_name"
+            android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
+            <intent-filter>
+                <action android:name="android.service.notification.NotificationListenerService" />
+            </intent-filter>
+        </service>
+
+        <provider
+            android:name=".ArtProvider"
+            android:authorities="com.custom.spotifymd3widget.art"
+            android:exported="true" />
+
+    </application>
+
+</manifest>

@@ -1,0 +1,429 @@
+package com.custom.spotifymd3widget;
+
+import android.content.Context;
+import android.content.SharedPreferences;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
+import android.graphics.BitmapShader;
+import android.graphics.Canvas;
+import android.graphics.Matrix;
+import android.graphics.Paint;
+import android.graphics.RectF;
+import android.graphics.Shader;
+import android.net.Uri;
+import android.os.Handler;
+import android.os.Looper;
+
+import java.io.ByteArrayOutputStream;
+import java.io.File;
+import java.io.FileInputStream;
+import java.io.FileOutputStream;
+import java.io.InputStream;
+import java.net.HttpURLConnection;
+import java.net.URL;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.util.Arrays;
+import java.util.Comparator;
+import java.util.Locale;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+
+public final class SpotifyStateStore {
+    private static final String PREFS_NAME = "spotify_md3_widget_prefs";
+    private static final String KEY_TITLE = "track_title";
+    private static final String KEY_ARTIST = "track_artist";
+    private static final String KEY_IS_PLAYING = "is_playing";
+    private static final String KEY_ART_VERSION = "art_version";
+    private static final String KEY_ART_KEY = "art_key";
+    private static final String KEY_HAS_SHUFFLE = "has_shuffle";
+    private static final String KEY_HAS_LIKE = "has_like";
+    private static final String KEY_LIKED = "liked";
+
+    public static final String ART_FILE_NAME = "album_art.webp";
+    private static final String ART_TMP_NAME = "album_art.tmp";
+    private static final String ART_CACHE_DIR = "art_cache";
+    private static final int MAX_CACHE_FILES = 24;
+    private static final int ART_SIZE_PX = 192;
+    private static final float ART_CORNER_RADIUS_PX = 48f;
+    private static final int WEBP_QUALITY = 88;
+
+    private static final ExecutorService ART_EXECUTOR = Executors.newSingleThreadExecutor();
+    private static final Handler MAIN_HANDLER = new Handler(Looper.getMainLooper());
+
+    public static final class State {
+        public final String title;
+        public final String artist;
+        public final boolean isPlaying;
+        public final boolean hasShuffle;
+        public final boolean hasLike;
+        public final boolean liked;
+
+        public State(String title, String artist, boolean isPlaying,
+                     boolean hasShuffle, boolean hasLike, boolean liked) {
+            this.title = title;
+            this.artist = artist;
+            this.isPlaying = isPlaying;
+            this.hasShuffle = hasShuffle;
+            this.hasLike = hasLike;
+            this.liked = liked;
+        }
+    }
+
+    private SpotifyStateStore() {}
+
+    public static String normalizeTrackKey(String title, String artist) {
+        String t = (title != null) ? title.trim().toLowerCase(Locale.ROOT) : "";
+        String a = (artist != null) ? artist.trim().toLowerCase(Locale.ROOT) : "";
+        return t + "|" + a;
+    }
+
+    public static void save(
+            Context context,
+            String title,
+            String artist,
+            boolean isPlaying,
+            Boolean hasShuffle,
+            Boolean hasLike,
+            Boolean liked
+    ) {
+        SharedPreferences prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
+        String safeTitle = (title != null && !title.trim().isEmpty())
+                ? title
+                : prefs.getString(KEY_TITLE, null);
+        if (safeTitle == null) {
+            safeTitle = context.getString(R.string.default_title);
+        }
+
+        String safeArtist = (artist != null && !artist.trim().isEmpty())
+                ? artist
+                : prefs.getString(KEY_ARTIST, null);
+        if (safeArtist == null) {
+            safeArtist = context.getString(R.string.default_artist);
+        }
+
+        SharedPreferences.Editor editor = prefs.edit()
+                .putString(KEY_TITLE, safeTitle)
+                .putString(KEY_ARTIST, safeArtist)
+                .putBoolean(KEY_IS_PLAYING, isPlaying);
+
+        if (hasShuffle != null) editor.putBoolean(KEY_HAS_SHUFFLE, hasShuffle);
+        if (hasLike != null) editor.putBoolean(KEY_HAS_LIKE, hasLike);
+        if (liked != null) editor.putBoolean(KEY_LIKED, liked);
+
+        editor.apply();
+    }
+
+    public static State load(Context context) {
+        SharedPreferences prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
+        String title = prefs.getString(KEY_TITLE, null);
+        if (title == null) title = context.getString(R.string.default_title);
+        String artist = prefs.getString(KEY_ARTIST, null);
+        if (artist == null) artist = context.getString(R.string.default_artist);
+        boolean isPlaying = prefs.getBoolean(KEY_IS_PLAYING, false);
+        boolean hasShuffle = prefs.getBoolean(KEY_HAS_SHUFFLE, false);
+        boolean hasLike = prefs.getBoolean(KEY_HAS_LIKE, false);
+        boolean liked = prefs.getBoolean(KEY_LIKED, false);
+        return new State(title, artist, isPlaying, hasShuffle, hasLike, liked);
+    }
+
+    public static boolean hasArtForTrack(Context context, String trackKey) {
+        if (trackKey == null || trackKey.isEmpty()) return false;
+        File active = new File(context.getCacheDir(), ART_FILE_NAME);
+        if (!active.exists()) return false;
+        SharedPreferences prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
+        String currentKey = prefs.getString(KEY_ART_KEY, "");
+        return currentKey.startsWith(trackKey + "|");
+    }
+
+    public static boolean tryRestoreCachedArt(Context context, String trackKey) {
+        if (trackKey == null || trackKey.isEmpty()) return false;
+        File cached = cacheFileForTrack(context, trackKey);
+        if (!cached.exists() || cached.length() == 0L) return false;
+
+        SharedPreferences prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
+        String targetKey = trackKey + "|cached";
+        String currentKey = prefs.getString(KEY_ART_KEY, "");
+        File active = new File(context.getCacheDir(), ART_FILE_NAME);
+        if (currentKey.startsWith(trackKey + "|") && active.exists()) {
+            return false;
+        }
+
+        if (copyAtomically(context, cached, active)) {
+            cached.setLastModified(System.currentTimeMillis());
+            prefs.edit()
+                    .putString(KEY_ART_KEY, targetKey)
+                    .putLong(KEY_ART_VERSION, System.currentTimeMillis())
+                    .apply();
+            return true;
+        }
+        return false;
+    }
+
+    public static void saveBitmapAsync(
+            Context context,
+            String trackKey,
+            Bitmap rawBitmap,
+            Runnable onUpdated
+    ) {
+        if (rawBitmap == null || rawBitmap.isRecycled()) return;
+        final Context appCtx = context.getApplicationContext();
+        final String fingerprint = computeFingerprint(rawBitmap);
+        final String artKey = trackKey + "|bmp:" + fingerprint;
+
+        SharedPreferences prefs = appCtx.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
+        File active = new File(appCtx.getCacheDir(), ART_FILE_NAME);
+        if (artKey.equals(prefs.getString(KEY_ART_KEY, "")) && active.exists()) {
+            return;
+        }
+
+        final Bitmap copy;
+        try {
+            Bitmap.Config cfg = rawBitmap.getConfig();
+            copy = rawBitmap.copy(cfg != null ? cfg : Bitmap.Config.ARGB_8888, false);
+        } catch (Throwable t) {
+            return;
+        }
+        if (copy == null) return;
+
+        ART_EXECUTOR.execute(() -> {
+            try {
+                boolean updated = writeRoundedWebp(appCtx, trackKey, artKey, copy);
+                if (updated && onUpdated != null) {
+                    MAIN_HANDLER.post(onUpdated);
+                }
+            } finally {
+                copy.recycle();
+            }
+        });
+    }
+
+    public static void fetchArtUriAsync(
+            Context context,
+            String trackKey,
+            String uriString,
+            Runnable onUpdated
+    ) {
+        if (uriString == null || uriString.trim().isEmpty()) return;
+        final Context appCtx = context.getApplicationContext();
+        final String artKey = trackKey + "|uri:" + uriString;
+
+        SharedPreferences prefs = appCtx.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
+        File active = new File(appCtx.getCacheDir(), ART_FILE_NAME);
+        if (artKey.equals(prefs.getString(KEY_ART_KEY, "")) && active.exists()) {
+            return;
+        }
+
+        ART_EXECUTOR.execute(() -> {
+            Bitmap decoded = decodeFromUri(appCtx, uriString);
+            if (decoded == null) return;
+            try {
+                boolean updated = writeRoundedWebp(appCtx, trackKey, artKey, decoded);
+                if (updated && onUpdated != null) {
+                    MAIN_HANDLER.post(onUpdated);
+                }
+            } finally {
+                decoded.recycle();
+            }
+        });
+    }
+
+    public static Uri artUri(Context context) {
+        File file = new File(context.getCacheDir(), ART_FILE_NAME);
+        if (!file.exists()) return null;
+        SharedPreferences prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
+        long version = prefs.getLong(KEY_ART_VERSION, 0L);
+        if (version <= 0L) {
+            version = file.lastModified();
+        }
+        return Uri.parse("content://" + ArtProvider.AUTHORITY + "/" + ART_FILE_NAME + "?v=" + version);
+    }
+
+    public static Bitmap loadAlbumArt(Context context) {
+        File file = new File(context.getCacheDir(), ART_FILE_NAME);
+        if (!file.exists()) return null;
+        try {
+            return BitmapFactory.decodeFile(file.getAbsolutePath());
+        } catch (Throwable t) {
+            return null;
+        }
+    }
+
+    private static synchronized boolean writeRoundedWebp(
+            Context context,
+            String trackKey,
+            String artKey,
+            Bitmap source
+    ) {
+        SharedPreferences prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
+        File active = new File(context.getCacheDir(), ART_FILE_NAME);
+        if (artKey.equals(prefs.getString(KEY_ART_KEY, "")) && active.exists()) {
+            return false;
+        }
+
+        Bitmap rounded = createRoundedSquareBitmap(source, ART_SIZE_PX, ART_CORNER_RADIUS_PX);
+        try {
+            File tmp = new File(context.getCacheDir(), ART_TMP_NAME);
+            try (FileOutputStream out = new FileOutputStream(tmp)) {
+                rounded.compress(Bitmap.CompressFormat.WEBP_LOSSY, WEBP_QUALITY, out);
+            }
+            if (!tmp.renameTo(active)) {
+                if (!copyAtomically(context, tmp, active)) {
+                    tmp.delete();
+                    return false;
+                }
+                tmp.delete();
+            }
+
+            File cached = cacheFileForTrack(context, trackKey);
+            copyAtomically(context, active, cached);
+            trimCache(context);
+
+            prefs.edit()
+                    .putString(KEY_ART_KEY, artKey)
+                    .putLong(KEY_ART_VERSION, System.currentTimeMillis())
+                    .apply();
+            return true;
+        } catch (Throwable ignored) {
+            return false;
+        } finally {
+            rounded.recycle();
+        }
+    }
+
+    private static Bitmap decodeFromUri(Context context, String uriString) {
+        try {
+            byte[] bytes;
+            if (uriString.startsWith("content://")) {
+                try (InputStream in = context.getContentResolver().openInputStream(Uri.parse(uriString))) {
+                    if (in == null) return null;
+                    bytes = readAllBytes(in);
+                }
+            } else if (uriString.startsWith("http://") || uriString.startsWith("https://")) {
+                HttpURLConnection conn = (HttpURLConnection) new URL(uriString).openConnection();
+                conn.setConnectTimeout(5000);
+                conn.setReadTimeout(5000);
+                conn.setInstanceFollowRedirects(true);
+                try {
+                    if (conn.getResponseCode() >= 400) return null;
+                    try (InputStream in = conn.getInputStream()) {
+                        bytes = readAllBytes(in);
+                    }
+                } finally {
+                    conn.disconnect();
+                }
+            } else {
+                return null;
+            }
+            if (bytes == null || bytes.length == 0) return null;
+
+            BitmapFactory.Options bounds = new BitmapFactory.Options();
+            bounds.inJustDecodeBounds = true;
+            BitmapFactory.decodeByteArray(bytes, 0, bytes.length, bounds);
+            int sample = 1;
+            int minDim = Math.min(bounds.outWidth, bounds.outHeight);
+            while (minDim / (sample * 2) >= ART_SIZE_PX) {
+                sample *= 2;
+            }
+            BitmapFactory.Options opts = new BitmapFactory.Options();
+            opts.inSampleSize = sample;
+            return BitmapFactory.decodeByteArray(bytes, 0, bytes.length, opts);
+        } catch (Throwable ignored) {
+            return null;
+        }
+    }
+
+    private static byte[] readAllBytes(InputStream in) throws Exception {
+        ByteArrayOutputStream bos = new ByteArrayOutputStream();
+        byte[] buf = new byte[8192];
+        int n;
+        while ((n = in.read(buf)) != -1) {
+            bos.write(buf, 0, n);
+        }
+        return bos.toByteArray();
+    }
+
+    private static String computeFingerprint(Bitmap b) {
+        int w = b.getWidth();
+        int h = b.getHeight();
+        int p0 = (w > 0 && h > 0) ? b.getPixel(w / 2, h / 2) : 0;
+        int p1 = (w > 2 && h > 2) ? b.getPixel(w / 4, h / 4) : 0;
+        int p2 = (w > 2 && h > 2) ? b.getPixel((3 * w) / 4, (3 * h) / 4) : 0;
+        return w + "x" + h + ":" + p0 + ":" + p1 + ":" + p2;
+    }
+
+    private static File cacheFileForTrack(Context context, String trackKey) {
+        File dir = new File(context.getCacheDir(), ART_CACHE_DIR);
+        if (!dir.exists()) dir.mkdirs();
+        return new File(dir, sha256Hex(trackKey) + ".webp");
+    }
+
+    private static String sha256Hex(String input) {
+        try {
+            MessageDigest md = MessageDigest.getInstance("SHA-256");
+            byte[] digest = md.digest(input.getBytes(StandardCharsets.UTF_8));
+            StringBuilder sb = new StringBuilder(digest.length * 2);
+            for (byte b : digest) {
+                sb.append(String.format(Locale.ROOT, "%02x", b));
+            }
+            return sb.toString();
+        } catch (Throwable t) {
+            return Integer.toHexString(input.hashCode());
+        }
+    }
+
+    private static boolean copyAtomically(Context context, File src, File dst) {
+        File tmp = new File(context.getCacheDir(), "copy_" + System.nanoTime() + ".tmp");
+        try (FileInputStream in = new FileInputStream(src);
+             FileOutputStream out = new FileOutputStream(tmp)) {
+            byte[] buf = new byte[8192];
+            int n;
+            while ((n = in.read(buf)) != -1) {
+                out.write(buf, 0, n);
+            }
+        } catch (Throwable t) {
+            tmp.delete();
+            return false;
+        }
+        if (tmp.renameTo(dst)) {
+            return true;
+        }
+        tmp.delete();
+        return false;
+    }
+
+    private static void trimCache(Context context) {
+        File dir = new File(context.getCacheDir(), ART_CACHE_DIR);
+        File[] files = dir.listFiles();
+        if (files == null || files.length <= MAX_CACHE_FILES) return;
+        Arrays.sort(files, Comparator.comparingLong(File::lastModified));
+        int toDelete = files.length - MAX_CACHE_FILES;
+        for (int i = 0; i < toDelete; i++) {
+            files[i].delete();
+        }
+    }
+
+    private static Bitmap createRoundedSquareBitmap(Bitmap source, int size, float radius) {
+        Bitmap output = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888);
+        Canvas canvas = new Canvas(output);
+
+        float srcWidth = (float) source.getWidth();
+        float srcHeight = (float) source.getHeight();
+        float scale = Math.max(size / srcWidth, size / srcHeight);
+        float dx = (size - srcWidth * scale) * 0.5f;
+        float dy = (size - srcHeight * scale) * 0.5f;
+
+        Matrix matrix = new Matrix();
+        matrix.setScale(scale, scale);
+        matrix.postTranslate(dx, dy);
+
+        BitmapShader shader = new BitmapShader(source, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP);
+        shader.setLocalMatrix(matrix);
+
+        Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
+        paint.setShader(shader);
+
+        canvas.drawRoundRect(new RectF(0f, 0f, (float) size, (float) size), radius, radius, paint);
+        return output;
+    }
+}
