@@ -1,0 +1,81 @@
+name: Verify UI on Android Emulator
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  verify-ui:
+    runs-on: macos-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Ensure Android SDK 35 & Build-Tools 35.0.0
+        run: |
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses >/dev/null 2>&1 || true
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-35" "build-tools;35.0.0"
+
+      - name: Build APK
+        run: |
+          set -e
+          BT="$ANDROID_HOME/build-tools/35.0.0"
+          ANDROID_JAR="$ANDROID_HOME/platforms/android-35/android.jar"
+
+          rm -rf build
+          mkdir -p build/gen build/classes build/dex
+
+          "$BT/aapt2" compile --dir app/src/main/res -o build/res.zip
+          "$BT/aapt2" link -o build/unsigned.apk -I "$ANDROID_JAR" \
+            --manifest app/src/main/AndroidManifest.xml \
+            --java build/gen \
+            --min-sdk-version 31 --target-sdk-version 35 \
+            --version-code 5 --version-name 2.3 \
+            build/res.zip
+
+          find build/gen app/src/main/java -name "*.java" > build/sources.txt
+          javac --release 17 -encoding UTF-8 -cp "$ANDROID_JAR" -d build/classes @build/sources.txt
+
+          find build/classes -name "*.class" > build/classes.txt
+          "$BT/d8" --lib "$ANDROID_JAR" --min-api 31 --output build/dex $(cat build/classes.txt)
+
+          (cd build/dex && jar uf ../unsigned.apk classes.dex)
+          "$BT/zipalign" -f -p 4 build/unsigned.apk build/aligned.apk
+          keytool -genkeypair -v -keystore build/ci-debug.keystore -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 10000 -storepass android -keypass android -dname "CN=Android Debug,O=Android,C=US" >/dev/null 2>&1
+          "$BT/apksigner" sign --ks build/ci-debug.keystore --ks-pass pass:android --key-pass pass:android --out build/spotify-md3-widget.apk build/aligned.apk
+
+      - name: Run Emulator & Capture Widget Gallery Screenshots
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: arm64-v8a
+          profile: pixel_6
+          emulator-options: -no-snapshot-save -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim
+          script: |
+            set -e
+            mkdir -p screenshots
+            adb install -r build/spotify-md3-widget.apk
+            adb shell cmd uimode night yes
+            adb shell am start -n com.custom.spotifymd3widget/.MainActivity --ez demo_preview true
+            sleep 4
+            adb exec-out screencap -p > screenshots/preview_top.png
+            adb shell input swipe 540 1900 540 400 350
+            sleep 2
+            adb exec-out screencap -p > screenshots/preview_gallery.png
+            ls -lh screenshots/
+
+      - name: Upload UI Screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ui-screenshots
+          path: screenshots/*.png

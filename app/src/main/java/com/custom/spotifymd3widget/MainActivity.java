@@ -4,7 +4,14 @@ import android.app.Activity;
 import android.appwidget.AppWidgetManager;
 import android.content.ComponentName;
 import android.content.Intent;
+import android.graphics.Bitmap;
+import android.graphics.Canvas;
+import android.graphics.Color;
+import android.graphics.LinearGradient;
+import android.graphics.Paint;
+import android.graphics.Shader;
 import android.os.Bundle;
+import android.os.SystemClock;
 import android.provider.Settings;
 import android.view.View;
 import android.widget.Button;
@@ -60,10 +67,44 @@ public class MainActivity extends Activity {
     @Override
     protected void onResume() {
         super.onResume();
+        if (getIntent() != null && getIntent().getBooleanExtra("demo_preview", false)) {
+            seedDemoPreviewIfEmpty();
+        }
         SpotifyMediaListenerService.syncNow(this);
         SpotifyMd3WidgetProvider.updateAllWidgets(this);
         refreshStatus();
         renderGallery();
+    }
+
+    private void seedDemoPreviewIfEmpty() {
+        SpotifyStateStore.State state = SpotifyStateStore.load(this);
+        if (state.durationMs > 0L) return;
+        SpotifyStateStore.save(
+                this,
+                "love imitation",
+                "дмитрий уткин, 00tachycardia",
+                true,
+                true,
+                true,
+                false,
+                185000L,
+                74000L,
+                SystemClock.elapsedRealtime(),
+                1.0f
+        );
+        Bitmap art = Bitmap.createBitmap(192, 192, Bitmap.Config.ARGB_8888);
+        Canvas canvas = new Canvas(art);
+        Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+        p.setShader(new LinearGradient(
+                0f, 0f, 192f, 192f,
+                Color.parseColor("#6B7FA6"),
+                Color.parseColor("#2A3347"),
+                Shader.TileMode.CLAMP
+        ));
+        canvas.drawRect(0f, 0f, 192f, 192f, p);
+        String trackKey = SpotifyStateStore.normalizeTrackKey("love imitation", "дмитрий уткин, 00tachycardia");
+        SpotifyStateStore.saveBitmapAsync(this, trackKey, art, this::renderGallery);
+        art.recycle();
     }
 
     private void refreshStatus() {
