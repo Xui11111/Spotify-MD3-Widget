@@ -38,7 +38,7 @@ jobs:
             --manifest app/src/main/AndroidManifest.xml \
             --java build/gen \
             --min-sdk-version 31 --target-sdk-version 35 \
-            --version-code 5 --version-name 2.3 \
+            --version-code 6 --version-name 2.4 \
             build/res.zip
 
           find build/gen app/src/main/java -name "*.java" > build/sources.txt
@@ -74,9 +74,14 @@ jobs:
             adb shell am start -n com.custom.spotifymd3widget/.MainActivity --ez demo_preview true
             sleep 4
             adb exec-out screencap -p > screenshots/preview_top.png
-            adb shell input swipe 540 1900 540 400 350
+            adb shell input swipe 540 1900 540 350 350
             sleep 2
             adb exec-out screencap -p > screenshots/preview_gallery.png
+            adb shell screenrecord --time-limit 2 /sdcard/wave.mp4
+            adb pull /sdcard/wave.mp4 screenshots/wave.mp4
+            adb shell rm /sdcard/wave.mp4
+            ffmpeg -y -i screenshots/wave.mp4 -vf "fps=15,crop=iw:ih*0.32:0:ih*0.65,scale=540:-1,tile=2x8" -frames:v 1 -update 1 screenshots/wave_frames.png
+            rm -f screenshots/wave.mp4
             ls -lh screenshots/
 
       - name: Upload UI Screenshots

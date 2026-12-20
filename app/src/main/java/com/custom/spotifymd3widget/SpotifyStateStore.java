@@ -46,6 +46,12 @@ public final class SpotifyStateStore {
     private static final String KEY_POSITION_MS = "position_ms";
     private static final String KEY_POS_UPDATE_TIME = "pos_update_time_ms";
     private static final String KEY_PLAYBACK_SPEED = "playback_speed";
+    private static final String KEY_ANIM_PRESET = "anim_preset";
+
+    public static final int ANIM_OFF = 0;
+    public static final int ANIM_FAST = 1;
+    public static final int ANIM_MEDIUM = 2;
+    public static final int ANIM_SLOW = 3;
 
     public static final String ART_FILE_NAME = "album_art.webp";
     private static final String ART_TMP_NAME = "album_art.tmp";
@@ -170,6 +176,34 @@ public final class SpotifyStateStore {
                 title, artist, isPlaying, hasShuffle, hasLike, liked,
                 durationMs, positionMs, posUpdateTimeMs, playbackSpeed
         );
+    }
+
+    public static int getAnimPreset(Context context) {
+        SharedPreferences prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
+        int preset = prefs.getInt(KEY_ANIM_PRESET, ANIM_FAST);
+        return (preset < ANIM_OFF || preset > ANIM_SLOW) ? ANIM_FAST : preset;
+    }
+
+    public static void setAnimPreset(Context context, int preset) {
+        int safe = (preset < ANIM_OFF || preset > ANIM_SLOW) ? ANIM_FAST : preset;
+        context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+                .edit()
+                .putInt(KEY_ANIM_PRESET, safe)
+                .apply();
+    }
+
+    public static long getAnimHoldMs(Context context) {
+        switch (getAnimPreset(context)) {
+            case ANIM_OFF:
+                return 0L;
+            case ANIM_MEDIUM:
+                return 180L;
+            case ANIM_SLOW:
+                return 260L;
+            case ANIM_FAST:
+            default:
+                return 110L;
+        }
     }
 
     public static long computeLivePositionMs(State s) {

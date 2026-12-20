@@ -98,7 +98,78 @@
         <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="28dp"
+            android:layout_marginTop="24dp"
+            android:layout_marginBottom="10dp"
+            android:fontFamily="google-sans-medium"
+            android:text="@string/section_anim_speed"
+            android:textColor="@color/md3_on_surface"
+            android:textSize="16sp" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="40dp"
+            android:orientation="horizontal">
+
+            <Button
+                android:id="@+id/btn_anim_off"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:background="@drawable/btn_surface_pill"
+                android:fontFamily="google-sans-medium"
+                android:stateListAnimator="@null"
+                android:text="@string/anim_off"
+                android:textAllCaps="false"
+                android:textColor="@color/md3_on_surface"
+                android:textSize="13sp" />
+
+            <Button
+                android:id="@+id/btn_anim_fast"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_marginStart="6dp"
+                android:layout_weight="1"
+                android:background="@drawable/btn_filled"
+                android:fontFamily="google-sans-medium"
+                android:stateListAnimator="@null"
+                android:text="@string/anim_fast"
+                android:textAllCaps="false"
+                android:textColor="@color/md3_on_primary"
+                android:textSize="13sp" />
+
+            <Button
+                android:id="@+id/btn_anim_med"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_marginStart="6dp"
+                android:layout_weight="1"
+                android:background="@drawable/btn_surface_pill"
+                android:fontFamily="google-sans-medium"
+                android:stateListAnimator="@null"
+                android:text="@string/anim_med"
+                android:textAllCaps="false"
+                android:textColor="@color/md3_on_surface"
+                android:textSize="13sp" />
+
+            <Button
+                android:id="@+id/btn_anim_slow"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_marginStart="6dp"
+                android:layout_weight="1"
+                android:background="@drawable/btn_surface_pill"
+                android:fontFamily="google-sans-medium"
+                android:stateListAnimator="@null"
+                android:text="@string/anim_slow"
+                android:textAllCaps="false"
+                android:textColor="@color/md3_on_surface"
+                android:textSize="13sp" />
+        </LinearLayout>
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="24dp"
             android:layout_marginBottom="12dp"
             android:fontFamily="google-sans-medium"
             android:text="@string/section_sizes"

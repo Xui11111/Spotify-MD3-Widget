@@ -4,9 +4,9 @@ import android.app.PendingIntent;
 import android.appwidget.AppWidgetManager;
 import android.content.Context;
 import android.content.Intent;
-import android.graphics.Bitmap;
 import android.net.Uri;
 import android.os.Bundle;
+import android.os.SystemClock;
 import android.util.SizeF;
 import android.util.TypedValue;
 import android.view.View;
@@ -55,7 +55,7 @@ public final class WidgetRenderer {
                 }
             }
             int w = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 373);
-            int h = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 96);
+            int h = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 96);
             return new float[]{w > 0 ? w : 373f, h > 0 ? h : 96f};
         }
         return new float[]{373f, 96f};
@@ -65,25 +65,28 @@ public final class WidgetRenderer {
         LayoutKind kind;
         int layoutRes;
         float controlsWidth;
-        if (hDp >= 150f) {
-            if (wDp >= 300f) {
+        float artDp = 68f;
+
+        if (hDp >= 135f) {
+            if (wDp >= 275f) {
                 kind = LayoutKind.LARGE;
                 layoutRes = R.layout.widget_large;
-                controlsWidth = wDp - 32f;
+                controlsWidth = wDp - 28f;
             } else {
                 kind = LayoutKind.SQUARE;
                 layoutRes = R.layout.widget_square;
-                controlsWidth = wDp - 28f;
+                controlsWidth = wDp - 24f;
             }
         } else {
-            if (wDp >= 250f) {
+            if (wDp >= 240f) {
                 kind = LayoutKind.MEDIUM;
                 layoutRes = R.layout.widget_medium;
-                controlsWidth = wDp - 20f - 72f - 12f;
+                artDp = clamp(hDp - 16f, 44f, 68f);
+                controlsWidth = wDp - 24f - artDp - 10f;
             } else {
                 kind = LayoutKind.SMALL;
                 layoutRes = R.layout.widget_small;
-                controlsWidth = wDp - 20f;
+                controlsWidth = wDp - 24f;
             }
         }
         if (controlsWidth < 96f) controlsWidth = 96f;
@@ -107,6 +110,12 @@ public final class WidgetRenderer {
             } else {
                 views.setImageViewResource(R.id.album_art, R.drawable.ic_music_note);
             }
+        }
+
+        if (kind == LayoutKind.MEDIUM) {
+            views.setViewLayoutWidth(R.id.album_art, artDp, TypedValue.COMPLEX_UNIT_DIP);
+            views.setViewLayoutHeight(R.id.album_art, artDp, TypedValue.COMPLEX_UNIT_DIP);
+            views.setViewVisibility(R.id.track_artist, hDp < 84f ? View.GONE : View.VISIBLE);
         }
 
         String pressed = (widgetId >= 0 && PressAnimator.pressedWidgetId == widgetId)
@@ -146,41 +155,55 @@ public final class WidgetRenderer {
             views.setInt(R.id.cap_like, "setBackgroundResource", likeBg);
         }
 
+        boolean hasDuration = state.durationMs > 0L;
         if (kind != LayoutKind.SMALL) {
             long livePos = SpotifyStateStore.computeLivePositionMs(state);
-            boolean hasDuration = state.durationMs > 0L;
             if (hasDuration) {
-                float fraction = livePos / (float) state.durationMs;
-                boolean compact = (kind == LayoutKind.MEDIUM);
-                float barWidthDp;
-                float barHeightDp;
-                if (kind == LayoutKind.LARGE) {
-                    barWidthDp = Math.max(80f, controlsWidth - 80f);
-                    barHeightDp = 16f;
-                } else if (kind == LayoutKind.SQUARE) {
-                    barWidthDp = controlsWidth;
-                    barHeightDp = 16f;
-                } else {
-                    barWidthDp = controlsWidth;
-                    barHeightDp = 12f;
-                }
-                Bitmap waveBmp = SquigglyProgressRenderer.render(
-                        ctx, fraction, state.isPlaying, ProgressTicker.wavePhase, barWidthDp, barHeightDp, compact
-                );
-                views.setViewVisibility(R.id.progress_bar, View.VISIBLE);
-                views.setImageViewBitmap(R.id.progress_bar, waveBmp);
+                float fraction = clamp(livePos / (float) state.durationMs, 0f, 1f);
+                float barWidthDp = (kind == LayoutKind.LARGE)
+                        ? Math.max(60f, controlsWidth - 84f)
+                        : controlsWidth;
+                float travelDp = Math.max(0f, barWidthDp - 5.5f);
+                float activeWidthDp = fraction * travelDp;
+
+                views.setViewVisibility(R.id.progress_track_box, View.VISIBLE);
+                views.setViewLayoutWidth(R.id.progress_active_clip, activeWidthDp, TypedValue.COMPLEX_UNIT_DIP);
+                views.setViewVisibility(R.id.progress_wave_avd, state.isPlaying ? View.VISIBLE : View.GONE);
+                views.setViewVisibility(R.id.progress_flat_active, state.isPlaying ? View.GONE : View.VISIBLE);
+
                 if (kind == LayoutKind.LARGE) {
                     views.setViewVisibility(R.id.progress_row, View.VISIBLE);
-                    views.setTextViewText(R.id.time_elapsed, SquigglyProgressRenderer.formatTime(livePos));
+                    long base = SystemClock.elapsedRealtime() - livePos;
+                    if (state.isPlaying) {
+                        views.setChronometer(R.id.time_elapsed, base, null, true);
+                    } else {
+                        views.setChronometer(R.id.time_elapsed, base, null, false);
+                        views.setTextViewText(R.id.time_elapsed, SquigglyProgressRenderer.formatTime(livePos));
+                    }
                     views.setTextViewText(R.id.time_duration, SquigglyProgressRenderer.formatTime(state.durationMs));
                 }
             } else {
-                views.setViewVisibility(R.id.progress_bar, View.GONE);
+                views.setViewVisibility(R.id.progress_track_box, View.GONE);
                 if (kind == LayoutKind.LARGE) {
                     views.setViewVisibility(R.id.progress_row, View.GONE);
                 }
             }
         }
+
+        // Dynamic capsule row height guard so capsules never clip at bottom on tight grids
+        float rowH;
+        if (kind == LayoutKind.SMALL) {
+            rowH = clamp(hDp - 38f, 24f, 38f);
+        } else if (kind == LayoutKind.MEDIUM) {
+            float textH = (hDp < 84f) ? 18f : 31f;
+            float progH = hasDuration ? 15f : 3f;
+            rowH = clamp(hDp - 16f - textH - progH - 2f, 24f, 32f);
+        } else if (kind == LayoutKind.SQUARE) {
+            rowH = clamp(hDp - 138f, 30f, 40f);
+        } else {
+            rowH = clamp(hDp - 130f, 34f, 46f);
+        }
+        views.setViewLayoutHeight(R.id.controls_row, rowH, TypedValue.COMPLEX_UNIT_DIP);
 
         // 3. Visible capsules and width math
         List<CapSpec> caps = new ArrayList<>(5);
@@ -229,7 +252,10 @@ public final class WidgetRenderer {
                 }
             }
             if (p >= 0) {
-                float delta = clamp(0.28f * widths[p], 10f, 26f);
+                int animPreset = SpotifyStateStore.getAnimPreset(ctx);
+                float delta = (animPreset == SpotifyStateStore.ANIM_FAST)
+                        ? clamp(0.35f * widths[p], 12f, 28f)
+                        : clamp(0.28f * widths[p], 10f, 26f);
                 boolean hasLeft = (p - 1 >= 0);
                 boolean hasRight = (p + 1 < n);
                 int adjCount = (hasLeft ? 1 : 0) + (hasRight ? 1 : 0);

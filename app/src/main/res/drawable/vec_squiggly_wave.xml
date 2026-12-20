@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="400dp"
+    android:height="16dp"
+    android:viewportWidth="400"
+    android:viewportHeight="16">
+    <group android:name="wave_group">
+        <path
+            android:pathData="M 0,8 Q 5,2.4 10,8 T 20,8 T 30,8 T 40,8 T 50,8 T 60,8 T 70,8 T 80,8 T 90,8 T 100,8 T 110,8 T 120,8 T 130,8 T 140,8 T 150,8 T 160,8 T 170,8 T 180,8 T 190,8 T 200,8 T 210,8 T 220,8 T 230,8 T 240,8 T 250,8 T 260,8 T 270,8 T 280,8 T 290,8 T 300,8 T 310,8 T 320,8 T 330,8 T 340,8 T 350,8 T 360,8 T 370,8 T 380,8 T 390,8 T 400,8 T 410,8 T 420,8"
+            android:strokeColor="@color/md3_primary"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round"
+            android:strokeWidth="2.2" />
+    </group>
+</vector>

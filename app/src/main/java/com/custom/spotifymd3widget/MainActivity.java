@@ -26,6 +26,7 @@ public class MainActivity extends Activity {
     private FrameLayout previewMedium;
     private FrameLayout previewSquare;
     private FrameLayout previewLarge;
+    private Button[] animButtons;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -62,6 +63,21 @@ public class MainActivity extends Activity {
             refreshStatus();
             renderGallery();
         });
+
+        animButtons = new Button[] {
+                findViewById(R.id.btn_anim_off),
+                findViewById(R.id.btn_anim_fast),
+                findViewById(R.id.btn_anim_med),
+                findViewById(R.id.btn_anim_slow)
+        };
+        for (int i = 0; i < animButtons.length; i++) {
+            final int preset = i;
+            animButtons[i].setOnClickListener(v -> {
+                SpotifyStateStore.setAnimPreset(this, preset);
+                refreshAnimButtons();
+            });
+        }
+        refreshAnimButtons();
     }
 
     @Override
@@ -73,7 +89,20 @@ public class MainActivity extends Activity {
         SpotifyMediaListenerService.syncNow(this);
         SpotifyMd3WidgetProvider.updateAllWidgets(this);
         refreshStatus();
+        refreshAnimButtons();
         renderGallery();
+    }
+
+    private void refreshAnimButtons() {
+        if (animButtons == null) return;
+        int active = SpotifyStateStore.getAnimPreset(this);
+        int onPrimary = getColor(R.color.md3_on_primary);
+        int onSurface = getColor(R.color.md3_on_surface);
+        for (int i = 0; i < animButtons.length; i++) {
+            boolean isSel = (i == active);
+            animButtons[i].setBackgroundResource(isSel ? R.drawable.btn_filled : R.drawable.btn_surface_pill);
+            animButtons[i].setTextColor(isSel ? onPrimary : onSurface);
+        }
     }
 
     private void seedDemoPreviewIfEmpty() {

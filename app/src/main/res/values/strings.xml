@@ -18,6 +18,11 @@
     <string name="btn_refresh_widget">Обновить виджет</string>
     <string name="status_listener_ok">Доступ к медиасессиям: включён</string>
     <string name="status_listener_missing">Доступ к медиасессиям: нужен доступ к уведомлениям</string>
+    <string name="section_anim_speed">Скорость анимации кнопок</string>
+    <string name="anim_off">Выкл</string>
+    <string name="anim_fast">Быстро</string>
+    <string name="anim_med">Средне</string>
+    <string name="anim_slow">Плавно</string>
     <string name="section_sizes">Размеры виджета</string>
     <string name="size_small">2×1</string>
     <string name="size_medium">4×1</string>

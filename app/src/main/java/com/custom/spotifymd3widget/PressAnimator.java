@@ -10,8 +10,7 @@ import java.util.List;
 
 public final class PressAnimator {
     private static final Handler HANDLER = new Handler(Looper.getMainLooper());
-    private static final long COLLAPSE_DELAY_MS = 380L;
-    private static final long RESET_DELAY_MS = 400L;
+    private static final long RESET_DELAY_MS = 310L;
 
     public static int armsVisible = 0;
     public static int pressedWidgetId = -1;
@@ -44,6 +43,14 @@ public final class PressAnimator {
         if (pr != null) {
             PENDING.add(pr);
         }
+        long holdMs = SpotifyStateStore.getAnimHoldMs(appContext);
+        if (holdMs <= 0L) {
+            armsVisible = 0;
+            pressedCap = null;
+            push(appContext);
+            finishAllPending();
+            return;
+        }
         if (armsVisible >= 4) {
             armsVisible = 0;
             pressedCap = null;
@@ -53,7 +60,7 @@ public final class PressAnimator {
         pressedCap = cap;
         armsVisible++;
         push(appContext);
-        HANDLER.postDelayed(COLLAPSE_RUNNABLE, COLLAPSE_DELAY_MS);
+        HANDLER.postDelayed(COLLAPSE_RUNNABLE, holdMs);
     }
 
     private static void finishReset() {

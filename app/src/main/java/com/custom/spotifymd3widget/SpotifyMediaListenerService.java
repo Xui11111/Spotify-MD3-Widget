@@ -17,6 +17,7 @@ import android.os.Looper;
 import android.os.SystemClock;
 import android.provider.Settings;
 import android.service.notification.NotificationListenerService;
+import android.service.notification.StatusBarNotification;
 import android.util.Log;
 
 import java.util.List;
@@ -90,6 +91,16 @@ public class SpotifyMediaListenerService extends NotificationListenerService {
         Log.i(TAG, "Notification listener disconnected");
         unregisterSessionListener();
         unregisterScreenReceiver();
+    }
+
+    @Override
+    public void onNotificationPosted(StatusBarNotification sbn) {
+        if (sbn != null && SPOTIFY_PACKAGE.equals(sbn.getPackageName())) {
+            if (spotifyController == null) {
+                registerSessionListener();
+            }
+            ProgressTicker.sync(this);
+        }
     }
 
     @Override
@@ -428,6 +439,40 @@ public class SpotifyMediaListenerService extends NotificationListenerService {
         } catch (Throwable ignored) {
         }
         return null;
+    }
+
+    public static void refreshPlaybackPositionOnly(Context context) {
+        MediaController controller = getSpotifyController(context);
+        if (controller == null) return;
+        PlaybackState ps = controller.getPlaybackState();
+        if (ps == null) return;
+        int stateCode = ps.getState();
+        boolean isPlaying = (stateCode == PlaybackState.STATE_PLAYING
+                || stateCode == PlaybackState.STATE_BUFFERING);
+        long pos = Math.max(0L, ps.getPosition());
+        long lastUpdate = ps.getLastPositionUpdateTime();
+        long posTime = (lastUpdate > 0L) ? lastUpdate : SystemClock.elapsedRealtime();
+        float speed = (ps.getPlaybackSpeed() > 0f) ? ps.getPlaybackSpeed() : 1f;
+
+        MediaMetadata metadata = controller.getMetadata();
+        Long durationMs = null;
+        if (metadata != null) {
+            long d = metadata.getLong(MediaMetadata.METADATA_KEY_DURATION);
+            if (d > 0L) durationMs = d;
+        }
+        SpotifyStateStore.save(
+                context,
+                null,
+                null,
+                isPlaying,
+                null,
+                null,
+                null,
+                durationMs,
+                pos,
+                posTime,
+                speed
+        );
     }
 
     public static void syncNow(Context context) {

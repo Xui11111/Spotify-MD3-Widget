@@ -7,15 +7,15 @@
     android:clipToOutline="true"
     android:gravity="center_vertical"
     android:orientation="horizontal"
-    android:paddingStart="10dp"
-    android:paddingTop="7dp"
-    android:paddingEnd="10dp"
+    android:paddingStart="12dp"
+    android:paddingTop="8dp"
+    android:paddingEnd="12dp"
     android:paddingBottom="8dp">
 
     <ImageView
         android:id="@+id/album_art"
-        android:layout_width="72dp"
-        android:layout_height="72dp"
+        android:layout_width="68dp"
+        android:layout_height="68dp"
         android:background="@drawable/album_art_placeholder_bg"
         android:contentDescription="@string/cd_album_art"
         android:scaleType="centerCrop"
@@ -24,9 +24,8 @@
     <LinearLayout
         android:layout_width="0dp"
         android:layout_height="match_parent"
-        android:layout_marginStart="12dp"
+        android:layout_marginStart="10dp"
         android:layout_weight="1"
-        android:gravity="center_vertical"
         android:orientation="vertical">
 
         <LinearLayout
@@ -45,7 +44,7 @@
                 android:maxLines="1"
                 android:text="@string/default_title"
                 android:textColor="@color/md3_on_surface"
-                android:textSize="14sp" />
+                android:textSize="13.5sp" />
 
             <TextView
                 android:id="@+id/track_artist"
@@ -58,22 +57,70 @@
                 android:maxLines="1"
                 android:text="@string/default_artist"
                 android:textColor="@color/md3_on_surface_variant"
-                android:textSize="11.5sp" />
+                android:textSize="11sp" />
         </LinearLayout>
 
-        <ImageView
-            android:id="@+id/progress_bar"
+        <FrameLayout
+            android:layout_width="0dp"
+            android:layout_height="0dp"
+            android:layout_weight="1" />
+
+        <LinearLayout
+            android:id="@+id/progress_track_box"
             android:layout_width="match_parent"
             android:layout_height="12dp"
-            android:layout_marginTop="2dp"
+            android:layout_marginTop="1dp"
             android:layout_marginBottom="2dp"
-            android:importantForAccessibility="no"
-            android:scaleType="fitCenter" />
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <FrameLayout
+                android:id="@+id/progress_active_clip"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:clipChildren="true"
+                android:clipToPadding="true">
+
+                <ProgressBar
+                    android:id="@+id/progress_wave_avd"
+                    style="?android:attr/progressBarStyleHorizontal"
+                    android:layout_width="400dp"
+                    android:layout_height="12dp"
+                    android:indeterminate="true"
+                    android:indeterminateDrawable="@drawable/avd_squiggly_wave_compact"
+                    android:maxHeight="12dp"
+                    android:maxWidth="400dp"
+                    android:minHeight="12dp"
+                    android:minWidth="400dp" />
+
+                <FrameLayout
+                    android:id="@+id/progress_flat_active"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:background="@drawable/progress_active_flat"
+                    android:visibility="gone" />
+            </FrameLayout>
+
+            <ImageView
+                android:id="@+id/progress_thumb"
+                android:layout_width="3.5dp"
+                android:layout_height="11dp"
+                android:layout_marginEnd="2dp"
+                android:background="@drawable/progress_thumb_pill"
+                android:importantForAccessibility="no" />
+
+            <FrameLayout
+                android:id="@+id/progress_inactive_track"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:background="@drawable/progress_inactive_flat" />
+        </LinearLayout>
 
         <LinearLayout
             android:id="@+id/controls_row"
             android:layout_width="match_parent"
-            android:layout_height="33dp"
+            android:layout_height="31dp"
             android:layout_marginTop="0dp"
             android:animateLayoutChanges="true"
             android:gravity="center"
