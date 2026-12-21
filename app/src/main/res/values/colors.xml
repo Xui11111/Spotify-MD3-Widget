@@ -14,4 +14,7 @@
     <color name="md3_on_secondary_container">#1D192B</color>
     <color name="md3_tertiary_container">#FFD8E4</color>
     <color name="md3_on_tertiary_container">#31111D</color>
+    <color name="md3_tertiary">#7D5260</color>
+    <color name="md3_on_tertiary">#FFFFFF</color>
+    <color name="md3_outline_variant">#CAC4D0</color>
 </resources>

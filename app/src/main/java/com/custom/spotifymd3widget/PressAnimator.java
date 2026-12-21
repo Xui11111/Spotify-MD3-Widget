@@ -10,7 +10,7 @@ import java.util.List;
 
 public final class PressAnimator {
     private static final Handler HANDLER = new Handler(Looper.getMainLooper());
-    private static final long RESET_DELAY_MS = 310L;
+    private static final long RESET_DELAY_MS = 280L;
 
     public static int armsVisible = 0;
     public static int pressedWidgetId = -1;
@@ -53,8 +53,6 @@ public final class PressAnimator {
         }
         if (armsVisible >= 4) {
             armsVisible = 0;
-            pressedCap = null;
-            push(appContext);
         }
         pressedWidgetId = widgetId;
         pressedCap = cap;

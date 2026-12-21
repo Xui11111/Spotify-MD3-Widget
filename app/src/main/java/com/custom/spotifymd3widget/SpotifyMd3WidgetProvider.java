@@ -8,13 +8,13 @@ import android.content.Intent;
 import android.media.session.MediaController;
 import android.media.session.PlaybackState;
 import android.os.Bundle;
-import android.util.SizeF;
+import android.os.SystemClock;
 import android.view.KeyEvent;
 import android.widget.RemoteViews;
 
-import java.util.ArrayList;
-import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 
 public class SpotifyMd3WidgetProvider extends AppWidgetProvider {
     public static final String ACTION_PLAY_PAUSE = "com.custom.spotifymd3widget.ACTION_PLAY_PAUSE";
@@ -23,6 +23,9 @@ public class SpotifyMd3WidgetProvider extends AppWidgetProvider {
     public static final String ACTION_SHUFFLE = "com.custom.spotifymd3widget.ACTION_SHUFFLE";
     public static final String ACTION_LIKE = "com.custom.spotifymd3widget.ACTION_LIKE";
     public static final String ACTION_OPEN_SPOTIFY = "com.custom.spotifymd3widget.ACTION_OPEN_SPOTIFY";
+
+    private static final Set<Integer> INITIALIZED_WIDGETS = ConcurrentHashMap.newKeySet();
+    private static final Map<Integer, Float> LAST_SENT_WIDTH_DP = new ConcurrentHashMap<>();
 
     private enum PlaybackCommand { PLAY_PAUSE, PREV, NEXT, SHUFFLE, LIKE }
 
@@ -44,6 +47,16 @@ public class SpotifyMd3WidgetProvider extends AppWidgetProvider {
     ) {
         ProgressTicker.sync(context);
         updateWidget(context, appWidgetManager, appWidgetId);
+    }
+
+    @Override
+    public void onDeleted(Context context, int[] appWidgetIds) {
+        super.onDeleted(context, appWidgetIds);
+        if (appWidgetIds == null) return;
+        for (int id : appWidgetIds) {
+            INITIALIZED_WIDGETS.remove(id);
+            LAST_SENT_WIDTH_DP.remove(id);
+        }
     }
 
     @Override
@@ -102,13 +115,14 @@ public class SpotifyMd3WidgetProvider extends AppWidgetProvider {
                 || stateCode == PlaybackState.STATE_BUFFERING);
 
         switch (command) {
-            case PLAY_PAUSE:
+            case PLAY_PAUSE: {
                 if (isPlaying) {
                     controller.getTransportControls().pause();
                 } else {
                     controller.getTransportControls().play();
                 }
                 SpotifyStateStore.State current = SpotifyStateStore.load(context);
+                long livePos = SpotifyStateStore.computeLivePositionMs(current);
                 SpotifyStateStore.save(
                         context,
                         current.title,
@@ -116,9 +130,15 @@ public class SpotifyMd3WidgetProvider extends AppWidgetProvider {
                         !isPlaying,
                         null,
                         null,
+                        null,
+                        null,
+                        null,
+                        livePos,
+                        SystemClock.elapsedRealtime(),
                         null
                 );
                 break;
+            }
             case PREV:
                 controller.getTransportControls().skipToPrevious();
                 break;
@@ -130,6 +150,21 @@ public class SpotifyMd3WidgetProvider extends AppWidgetProvider {
                 if (action != null) {
                     controller.getTransportControls().sendCustomAction(action.getAction(), action.getExtras());
                 }
+                SpotifyStateStore.State current = SpotifyStateStore.load(context);
+                SpotifyStateStore.save(
+                        context,
+                        current.title,
+                        current.artist,
+                        current.isPlaying,
+                        null,
+                        !current.shuffled,
+                        null,
+                        null,
+                        null,
+                        null,
+                        null,
+                        null
+                );
                 break;
             }
             case LIKE: {
@@ -137,6 +172,21 @@ public class SpotifyMd3WidgetProvider extends AppWidgetProvider {
                 if (action != null) {
                     controller.getTransportControls().sendCustomAction(action.getAction(), action.getExtras());
                 }
+                SpotifyStateStore.State current = SpotifyStateStore.load(context);
+                SpotifyStateStore.save(
+                        context,
+                        current.title,
+                        current.artist,
+                        current.isPlaying,
+                        null,
+                        null,
+                        null,
+                        !current.liked,
+                        null,
+                        null,
+                        null,
+                        null
+                );
                 break;
             }
         }
@@ -173,25 +223,48 @@ public class SpotifyMd3WidgetProvider extends AppWidgetProvider {
     }
 
     public static void updateWidget(Context context, AppWidgetManager manager, int id) {
-        Bundle options = manager.getAppWidgetOptions(id);
-        if (options != null) {
-            ArrayList<SizeF> sizes = options.getParcelableArrayList(AppWidgetManager.OPTION_APPWIDGET_SIZES);
-            if (sizes != null && !sizes.isEmpty()) {
-                Map<SizeF, RemoteViews> map = new LinkedHashMap<>();
-                for (SizeF s : sizes) {
-                    if (s.getWidth() > 0f && s.getHeight() > 0f) {
-                        map.put(s, WidgetRenderer.build(context, id, s.getWidth(), s.getHeight()));
-                    }
-                }
-                if (!map.isEmpty()) {
-                    manager.updateAppWidget(id, new RemoteViews(map));
-                    return;
-                }
-            }
-        }
-        float[] size = WidgetRenderer.getWidgetSizeDp(manager, id);
+        float[] size = WidgetRenderer.resolveWidgetSizeDp(context, manager, id);
         RemoteViews views = WidgetRenderer.build(context, id, size[0], size[1]);
         manager.updateAppWidget(id, views);
+        INITIALIZED_WIDGETS.add(id);
+
+        SpotifyStateStore.State state = SpotifyStateStore.load(context);
+        long livePos = SpotifyStateStore.computeLivePositionMs(state);
+        float activeWidthDp = WidgetRenderer.computeActiveWidthDp(size[0], size[1], state, livePos);
+        if (activeWidthDp >= 0f) {
+            LAST_SENT_WIDTH_DP.put(id, activeWidthDp);
+        } else {
+            LAST_SENT_WIDTH_DP.remove(id);
+        }
+    }
+
+    public static void updateProgressOnly(Context context) {
+        AppWidgetManager manager = AppWidgetManager.getInstance(context);
+        ComponentName component = new ComponentName(context, SpotifyMd3WidgetProvider.class);
+        int[] ids = manager.getAppWidgetIds(component);
+        if (ids == null || ids.length == 0) return;
+
+        SpotifyStateStore.State state = SpotifyStateStore.load(context);
+        long livePos = SpotifyStateStore.computeLivePositionMs(state);
+        for (int id : ids) {
+            if (!INITIALIZED_WIDGETS.contains(id)) {
+                updateWidget(context, manager, id);
+                continue;
+            }
+            float[] size = WidgetRenderer.resolveWidgetSizeDp(context, manager, id);
+            float activeWidthDp = WidgetRenderer.computeActiveWidthDp(size[0], size[1], state, livePos);
+            if (activeWidthDp < 0f) continue;
+
+            Float prev = LAST_SENT_WIDTH_DP.get(id);
+            if (prev != null && Math.abs(activeWidthDp - prev) < 0.25f) {
+                continue;
+            }
+            RemoteViews partial = WidgetRenderer.buildProgressPartial(context, size[0], size[1], state, livePos);
+            if (partial != null) {
+                manager.partiallyUpdateAppWidget(id, partial);
+                LAST_SENT_WIDTH_DP.put(id, activeWidthDp);
+            }
+        }
     }
 
     public static void updateAllWidgets(Context context) {

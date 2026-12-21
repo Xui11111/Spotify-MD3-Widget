@@ -38,7 +38,7 @@ jobs:
             --manifest app/src/main/AndroidManifest.xml \
             --java build/gen \
             --min-sdk-version 31 --target-sdk-version 35 \
-            --version-code 6 --version-name 2.4 \
+            --version-code 7 --version-name 2.5 \
             build/res.zip
 
           find build/gen app/src/main/java -name "*.java" > build/sources.txt
@@ -84,9 +84,12 @@ jobs:
             adb shell input swipe 540 1900 540 250 350
             sleep 2
             adb exec-out screencap -p > screenshots/preview_gallery.png
-            for i in 1 2 3 4 5 6 7 8 9 10 11 12; do adb exec-out screencap -p > "screenshots/f_${i}.png"; sleep 0.05; done
+            for i in 1 2 3 4 5 6 7 8 9 10 11 12; do adb exec-out screencap -p > "screenshots/f_${i}.png"; sleep 0.25; done
             ffmpeg -y -i "screenshots/f_%d.png" -vf "crop=iw:ih*0.32:0:ih*0.65,scale=540:-1,tile=2x6" -frames:v 1 -update 1 screenshots/wave_frames.png
             rm -f screenshots/f_*.png
+            adb shell cmd uimode night no
+            sleep 2
+            adb exec-out screencap -p > screenshots/preview_gallery_light.png
             ls -lh screenshots/
 
       - name: Upload UI Screenshots

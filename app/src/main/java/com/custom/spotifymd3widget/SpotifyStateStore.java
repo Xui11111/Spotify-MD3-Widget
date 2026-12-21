@@ -40,6 +40,7 @@ public final class SpotifyStateStore {
     private static final String KEY_ART_VERSION = "art_version";
     private static final String KEY_ART_KEY = "art_key";
     private static final String KEY_HAS_SHUFFLE = "has_shuffle";
+    private static final String KEY_SHUFFLED = "shuffled";
     private static final String KEY_HAS_LIKE = "has_like";
     private static final String KEY_LIKED = "liked";
     private static final String KEY_DURATION_MS = "duration_ms";
@@ -71,6 +72,7 @@ public final class SpotifyStateStore {
         public final String artist;
         public final boolean isPlaying;
         public final boolean hasShuffle;
+        public final boolean shuffled;
         public final boolean hasLike;
         public final boolean liked;
         public final long durationMs;
@@ -79,12 +81,13 @@ public final class SpotifyStateStore {
         public final float playbackSpeed;
 
         public State(String title, String artist, boolean isPlaying,
-                     boolean hasShuffle, boolean hasLike, boolean liked,
+                     boolean hasShuffle, boolean shuffled, boolean hasLike, boolean liked,
                      long durationMs, long positionMs, long positionUpdateTimeMs, float playbackSpeed) {
             this.title = title;
             this.artist = artist;
             this.isPlaying = isPlaying;
             this.hasShuffle = hasShuffle;
+            this.shuffled = shuffled;
             this.hasLike = hasLike;
             this.liked = liked;
             this.durationMs = durationMs;
@@ -111,7 +114,7 @@ public final class SpotifyStateStore {
             Boolean hasLike,
             Boolean liked
     ) {
-        save(context, title, artist, isPlaying, hasShuffle, hasLike, liked, null, null, null, null);
+        save(context, title, artist, isPlaying, hasShuffle, null, hasLike, liked, null, null, null, null);
     }
 
     public static void save(
@@ -120,6 +123,24 @@ public final class SpotifyStateStore {
             String artist,
             boolean isPlaying,
             Boolean hasShuffle,
+            Boolean hasLike,
+            Boolean liked,
+            Long durationMs,
+            Long positionMs,
+            Long positionUpdateTimeMs,
+            Float playbackSpeed
+    ) {
+        save(context, title, artist, isPlaying, hasShuffle, null, hasLike, liked,
+                durationMs, positionMs, positionUpdateTimeMs, playbackSpeed);
+    }
+
+    public static void save(
+            Context context,
+            String title,
+            String artist,
+            boolean isPlaying,
+            Boolean hasShuffle,
+            Boolean shuffled,
             Boolean hasLike,
             Boolean liked,
             Long durationMs,
@@ -148,6 +169,7 @@ public final class SpotifyStateStore {
                 .putBoolean(KEY_IS_PLAYING, isPlaying);
 
         if (hasShuffle != null) editor.putBoolean(KEY_HAS_SHUFFLE, hasShuffle);
+        if (shuffled != null) editor.putBoolean(KEY_SHUFFLED, shuffled);
         if (hasLike != null) editor.putBoolean(KEY_HAS_LIKE, hasLike);
         if (liked != null) editor.putBoolean(KEY_LIKED, liked);
         if (durationMs != null) editor.putLong(KEY_DURATION_MS, Math.max(0L, durationMs));
@@ -166,6 +188,7 @@ public final class SpotifyStateStore {
         if (artist == null) artist = context.getString(R.string.default_artist);
         boolean isPlaying = prefs.getBoolean(KEY_IS_PLAYING, false);
         boolean hasShuffle = prefs.getBoolean(KEY_HAS_SHUFFLE, false);
+        boolean shuffled = prefs.getBoolean(KEY_SHUFFLED, false);
         boolean hasLike = prefs.getBoolean(KEY_HAS_LIKE, false);
         boolean liked = prefs.getBoolean(KEY_LIKED, false);
         long durationMs = prefs.getLong(KEY_DURATION_MS, 0L);
@@ -173,7 +196,7 @@ public final class SpotifyStateStore {
         long posUpdateTimeMs = prefs.getLong(KEY_POS_UPDATE_TIME, 0L);
         float playbackSpeed = prefs.getFloat(KEY_PLAYBACK_SPEED, 1f);
         return new State(
-                title, artist, isPlaying, hasShuffle, hasLike, liked,
+                title, artist, isPlaying, hasShuffle, shuffled, hasLike, liked,
                 durationMs, positionMs, posUpdateTimeMs, playbackSpeed
         );
     }
@@ -197,12 +220,12 @@ public final class SpotifyStateStore {
             case ANIM_OFF:
                 return 0L;
             case ANIM_MEDIUM:
-                return 180L;
+                return 150L;
             case ANIM_SLOW:
-                return 260L;
+                return 220L;
             case ANIM_FAST:
             default:
-                return 110L;
+                return 90L;
         }
     }
 

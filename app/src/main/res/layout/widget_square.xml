@@ -19,8 +19,8 @@
 
         <ImageView
             android:id="@+id/album_art"
-            android:layout_width="48dp"
-            android:layout_height="48dp"
+            android:layout_width="58dp"
+            android:layout_height="58dp"
             android:background="@drawable/album_art_placeholder_bg"
             android:contentDescription="@string/cd_album_art"
             android:scaleType="centerCrop"
@@ -115,9 +115,10 @@
 
         <ImageView
             android:id="@+id/progress_thumb"
-            android:layout_width="3.5dp"
+            android:layout_width="4dp"
             android:layout_height="14dp"
-            android:layout_marginEnd="2dp"
+            android:layout_marginStart="-1.5dp"
+            android:layout_marginEnd="2.5dp"
             android:background="@drawable/progress_thumb_pill"
             android:importantForAccessibility="no" />
 
@@ -126,6 +127,7 @@
             android:layout_width="0dp"
             android:layout_height="match_parent"
             android:layout_weight="1"
+            android:alpha="0.28"
             android:background="@drawable/progress_inactive_flat" />
     </LinearLayout>
 

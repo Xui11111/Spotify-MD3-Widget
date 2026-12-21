@@ -13,6 +13,6 @@ public final class SquigglyProgressRenderer {
         if (hours > 0L) {
             return String.format(Locale.ROOT, "%d:%02d:%02d", hours, mins, secs);
         }
-        return String.format(Locale.ROOT, "%d:%02d", mins, secs);
+        return String.format(Locale.ROOT, "%02d:%02d", mins, secs);
     }
 }

@@ -191,14 +191,33 @@ public class SpotifyMediaListenerService extends NotificationListenerService {
     private void syncFromController(MediaController controller, boolean forceArtUpdate) {
         if (controller == null) {
             SpotifyStateStore.State prev = SpotifyStateStore.load(this);
-            SpotifyStateStore.save(this, prev.title, prev.artist, false, false, false, false);
+            SpotifyStateStore.save(this, prev.title, prev.artist, false, false, false, false, false, null, null, null, null);
             ProgressTicker.sync(this);
             SpotifyMd3WidgetProvider.updateAllWidgets(this);
             return;
         }
+        SpotifyStateStore.State before = SpotifyStateStore.load(this);
+        long beforeLive = SpotifyStateStore.computeLivePositionMs(before);
+
         saveControllerState(this, controller, forceArtUpdate);
+
+        SpotifyStateStore.State after = SpotifyStateStore.load(this);
+        long afterLive = SpotifyStateStore.computeLivePositionMs(after);
+        boolean visualChanged = forceArtUpdate
+                || !before.title.equals(after.title)
+                || !before.artist.equals(after.artist)
+                || before.isPlaying != after.isPlaying
+                || before.hasShuffle != after.hasShuffle
+                || before.shuffled != after.shuffled
+                || before.hasLike != after.hasLike
+                || before.liked != after.liked
+                || before.durationMs != after.durationMs
+                || Math.abs(afterLive - beforeLive) > 1200L;
+
         ProgressTicker.sync(this);
-        SpotifyMd3WidgetProvider.updateAllWidgets(this);
+        if (visualChanged) {
+            SpotifyMd3WidgetProvider.updateAllWidgets(this);
+        }
         if (forceArtUpdate) {
             preloadQueueArt(this, controller);
         }
@@ -351,6 +370,7 @@ public class SpotifyMediaListenerService extends NotificationListenerService {
         }
 
         boolean hasShuffle = false;
+        boolean shuffled = false;
         boolean hasLike = false;
         boolean liked = false;
         if (ps != null && ps.getCustomActions() != null) {
@@ -359,6 +379,12 @@ public class SpotifyMediaListenerService extends NotificationListenerService {
                 String nameStr = a.getName() != null ? a.getName().toString() : "";
                 if (isShuffleAction(a)) {
                     hasShuffle = true;
+                    String idLower = idStr.toLowerCase(Locale.ROOT);
+                    String nameLower = nameStr.toLowerCase(Locale.ROOT);
+                    if (idLower.contains("off") || idLower.contains("disable")
+                            || nameLower.contains("выкл") || nameLower.contains("turn off")) {
+                        shuffled = true;
+                    }
                 }
                 if (isLikeAction(a)) {
                     hasLike = true;
@@ -378,6 +404,7 @@ public class SpotifyMediaListenerService extends NotificationListenerService {
                 artist,
                 isPlaying,
                 hasShuffle,
+                shuffled,
                 hasLike,
                 liked,
                 durationMs,
@@ -441,11 +468,12 @@ public class SpotifyMediaListenerService extends NotificationListenerService {
         return null;
     }
 
-    public static void refreshPlaybackPositionOnly(Context context) {
+    public static boolean syncPlaybackPositionIfDrifted(Context context) {
         MediaController controller = getSpotifyController(context);
-        if (controller == null) return;
+        if (controller == null) return false;
         PlaybackState ps = controller.getPlaybackState();
-        if (ps == null) return;
+        if (ps == null) return false;
+
         int stateCode = ps.getState();
         boolean isPlaying = (stateCode == PlaybackState.STATE_PLAYING
                 || stateCode == PlaybackState.STATE_BUFFERING);
@@ -455,11 +483,36 @@ public class SpotifyMediaListenerService extends NotificationListenerService {
         float speed = (ps.getPlaybackSpeed() > 0f) ? ps.getPlaybackSpeed() : 1f;
 
         MediaMetadata metadata = controller.getMetadata();
-        Long durationMs = null;
+        long durationMs = 0L;
         if (metadata != null) {
             long d = metadata.getLong(MediaMetadata.METADATA_KEY_DURATION);
             if (d > 0L) durationMs = d;
         }
+
+        SpotifyStateStore.State stored = SpotifyStateStore.load(context);
+        long effectiveDuration = (durationMs > 0L) ? durationMs : stored.durationMs;
+        SpotifyStateStore.State controllerSample = new SpotifyStateStore.State(
+                stored.title,
+                stored.artist,
+                isPlaying,
+                stored.hasShuffle,
+                stored.shuffled,
+                stored.hasLike,
+                stored.liked,
+                effectiveDuration,
+                pos,
+                posTime,
+                speed
+        );
+        long controllerLivePos = SpotifyStateStore.computeLivePositionMs(controllerSample);
+        long storedLivePos = SpotifyStateStore.computeLivePositionMs(stored);
+
+        if (isPlaying == stored.isPlaying
+                && (durationMs <= 0L || durationMs == stored.durationMs)
+                && Math.abs(controllerLivePos - storedLivePos) <= 1200L) {
+            return false;
+        }
+
         SpotifyStateStore.save(
                 context,
                 null,
@@ -468,11 +521,13 @@ public class SpotifyMediaListenerService extends NotificationListenerService {
                 null,
                 null,
                 null,
-                durationMs,
+                null,
+                durationMs > 0L ? durationMs : null,
                 pos,
                 posTime,
                 speed
         );
+        return true;
     }
 
     public static void syncNow(Context context) {

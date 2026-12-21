@@ -14,4 +14,7 @@
     <color name="md3_on_secondary_container">@android:color/system_on_secondary_container_light</color>
     <color name="md3_tertiary_container">@android:color/system_tertiary_container_light</color>
     <color name="md3_on_tertiary_container">@android:color/system_on_tertiary_container_light</color>
+    <color name="md3_tertiary">@android:color/system_tertiary_light</color>
+    <color name="md3_on_tertiary">@android:color/system_on_tertiary_light</color>
+    <color name="md3_outline_variant">@android:color/system_outline_variant_light</color>
 </resources>

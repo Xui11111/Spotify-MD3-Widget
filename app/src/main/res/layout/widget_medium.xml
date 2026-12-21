@@ -105,6 +105,7 @@
                 android:id="@+id/progress_thumb"
                 android:layout_width="3.5dp"
                 android:layout_height="11dp"
+                android:layout_marginStart="-1.5dp"
                 android:layout_marginEnd="2dp"
                 android:background="@drawable/progress_thumb_pill"
                 android:importantForAccessibility="no" />
@@ -114,6 +115,7 @@
                 android:layout_width="0dp"
                 android:layout_height="match_parent"
                 android:layout_weight="1"
+                android:alpha="0.28"
                 android:background="@drawable/progress_inactive_flat" />
         </LinearLayout>
 

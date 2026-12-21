@@ -11,15 +11,20 @@ import android.graphics.LinearGradient;
 import android.graphics.Paint;
 import android.graphics.Shader;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
 import android.os.SystemClock;
 import android.provider.Settings;
 import android.view.View;
+import android.view.ViewGroup;
 import android.widget.Button;
 import android.widget.FrameLayout;
 import android.widget.TextView;
 import android.widget.Toast;
 
 public class MainActivity extends Activity {
+    private static final long PREVIEW_TICK_MS = 200L;
+
     private TextView statusListener;
     private TextView statusTrack;
     private FrameLayout previewSmall;
@@ -27,6 +32,15 @@ public class MainActivity extends Activity {
     private FrameLayout previewSquare;
     private FrameLayout previewLarge;
     private Button[] animButtons;
+
+    private final Handler previewHandler = new Handler(Looper.getMainLooper());
+    private final Runnable previewTickRunnable = new Runnable() {
+        @Override
+        public void run() {
+            updatePreviewProgressBars();
+            previewHandler.postDelayed(this, PREVIEW_TICK_MS);
+        }
+    };
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -91,6 +105,14 @@ public class MainActivity extends Activity {
         refreshStatus();
         refreshAnimButtons();
         renderGallery();
+        previewHandler.removeCallbacks(previewTickRunnable);
+        previewHandler.postDelayed(previewTickRunnable, PREVIEW_TICK_MS);
+    }
+
+    @Override
+    protected void onPause() {
+        previewHandler.removeCallbacks(previewTickRunnable);
+        super.onPause();
     }
 
     private void refreshAnimButtons() {
@@ -114,8 +136,9 @@ public class MainActivity extends Activity {
                 "дмитрий уткин, 00tachycardia",
                 true,
                 true,
-                true,
                 false,
+                true,
+                true,
                 185000L,
                 74000L,
                 SystemClock.elapsedRealtime(),
@@ -155,5 +178,38 @@ public class MainActivity extends Activity {
         frame.removeAllViews();
         View applied = WidgetRenderer.build(this, -1, wDp, hDp).apply(this, frame);
         frame.addView(applied);
+    }
+
+    private void updatePreviewProgressBars() {
+        SpotifyStateStore.State state = SpotifyStateStore.load(this);
+        if (!state.isPlaying || state.durationMs <= 0L) return;
+        long livePos = SpotifyStateStore.computeLivePositionMs(state);
+        float density = getResources().getDisplayMetrics().density;
+        updateSinglePreviewBar(previewMedium, 360f, 96f, state, livePos, density);
+        updateSinglePreviewBar(previewSquare, 180f, 200f, state, livePos, density);
+        updateSinglePreviewBar(previewLarge, 360f, 200f, state, livePos, density);
+    }
+
+    private void updateSinglePreviewBar(
+            FrameLayout container,
+            float wDp,
+            float hDp,
+            SpotifyStateStore.State state,
+            long livePos,
+            float density
+    ) {
+        if (container == null) return;
+        View clip = container.findViewById(R.id.progress_active_clip);
+        if (clip == null) return;
+        float activeWidthDp = WidgetRenderer.computeActiveWidthDp(wDp, hDp, state, livePos);
+        if (activeWidthDp < 0f) return;
+        ViewGroup.LayoutParams lp = clip.getLayoutParams();
+        if (lp == null) return;
+        int targetPx = Math.round(activeWidthDp * density);
+        if (lp.width != targetPx) {
+            lp.width = targetPx;
+            clip.setLayoutParams(lp);
+            clip.requestLayout();
+        }
     }
 }

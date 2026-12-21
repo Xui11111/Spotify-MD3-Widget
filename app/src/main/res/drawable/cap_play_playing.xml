@@ -4,18 +4,18 @@
     <item android:id="@android:id/mask">
         <shape android:shape="rectangle">
             <solid android:color="#FFFFFF" />
-            <corners android:radius="11dp" />
+            <corners android:radius="12dp" />
         </shape>
     </item>
     <item>
         <shape android:shape="rectangle">
             <solid android:color="@color/md3_primary" />
-            <corners android:radius="11dp" />
+            <corners android:radius="12dp" />
         </shape>
     </item>
     <item
-        android:width="28dp"
-        android:height="28dp"
+        android:width="24dp"
+        android:height="24dp"
         android:drawable="@drawable/ic_pause_on_primary"
         android:gravity="center" />
 </ripple>
