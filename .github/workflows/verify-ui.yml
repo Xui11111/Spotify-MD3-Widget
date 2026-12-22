@@ -112,6 +112,18 @@ jobs:
             adb shell input swipe 540 1900 540 250 300
             sleep 2
             adb exec-out screencap -p > screenshots/preview_album_light.png
+            adb shell cmd uimode night yes
+            sleep 2
+            adb shell am start -S -n com.custom.spotifymd3widget/.MainActivity --ez demo_preview true --ez demo_album_palette false
+            sleep 3
+            adb shell input swipe 540 1900 540 250 300
+            sleep 1
+            adb shell input swipe 540 1900 540 250 300
+            sleep 1
+            adb exec-out screencap -p > screenshots/b_0.png
+            n=1; for cap in shuffle prev play next like; do adb shell am start -S -n com.custom.spotifymd3widget/.MainActivity --ez demo_preview true --ez demo_album_palette false --es demo_press_cap "$cap"; sleep 3; adb shell input swipe 540 1900 540 250 300; sleep 1; adb shell input swipe 540 1900 540 250 300; sleep 1; adb exec-out screencap -p > "screenshots/b_${n}.png"; n=$((n+1)); done
+            ffmpeg -y -i "screenshots/b_%d.png" -vf "crop=iw:ih*0.28:0:ih*0.68,scale=540:-1,tile=2x3" -frames:v 1 -update 1 screenshots/button_press_frames.png
+            rm -f screenshots/b_*.png
             adb logcat -d AndroidRuntime:E RemoteViews:E "*:S" | tail -n 100 || true
             ls -lh screenshots/
 

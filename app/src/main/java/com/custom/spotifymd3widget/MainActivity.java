@@ -37,6 +37,7 @@ public class MainActivity extends Activity {
     private Button btnPlayerDotify;
     private Button btnPlayerYandex;
     private Button[] animButtons;
+    private String demoPressCap = null;
 
     private final Handler previewHandler = new Handler(Looper.getMainLooper());
     private final Runnable previewTickRunnable = new Runnable() {
@@ -128,6 +129,9 @@ public class MainActivity extends Activity {
             if (getIntent().getBooleanExtra("demo_preview", false)) {
                 seedDemoPreviewIfEmpty();
             }
+            demoPressCap = getIntent().getStringExtra("demo_press_cap");
+        } else {
+            demoPressCap = null;
         }
         SpotifyMediaListenerService.syncNow(this);
         SpotifyMd3WidgetProvider.updateAllWidgets(this);
@@ -247,7 +251,21 @@ public class MainActivity extends Activity {
 
     private void renderPreview(FrameLayout frame, float wDp, float hDp) {
         frame.removeAllViews();
-        View applied = WidgetRenderer.build(this, -1, wDp, hDp).apply(this, frame);
+        View applied;
+        if (demoPressCap != null && !demoPressCap.isEmpty()) {
+            int prevId = PressAnimator.pressedWidgetId;
+            String prevCap = PressAnimator.pressedCap;
+            try {
+                PressAnimator.pressedWidgetId = 9999;
+                PressAnimator.pressedCap = demoPressCap;
+                applied = WidgetRenderer.build(this, 9999, wDp, hDp).apply(this, frame);
+            } finally {
+                PressAnimator.pressedWidgetId = prevId;
+                PressAnimator.pressedCap = prevCap;
+            }
+        } else {
+            applied = WidgetRenderer.build(this, -1, wDp, hDp).apply(this, frame);
+        }
         frame.addView(applied);
     }
 
