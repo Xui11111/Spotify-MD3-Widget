@@ -48,6 +48,11 @@ public final class SpotifyStateStore {
     private static final String KEY_POS_UPDATE_TIME = "pos_update_time_ms";
     private static final String KEY_PLAYBACK_SPEED = "playback_speed";
     private static final String KEY_ANIM_PRESET = "anim_preset";
+    private static final String KEY_ALBUM_ART_COLORS = "album_art_colors";
+    private static final String KEY_ART_SEED_COLOR = "art_seed_color";
+    private static final String KEY_ART_SEED_KEY = "art_seed_key";
+    private static final String KEY_ACTIVE_PACKAGE = "active_package";
+    private static final String KEY_PLAYER_PREFIX = "player_enabled_";
 
     public static final int ANIM_OFF = 0;
     public static final int ANIM_FAST = 1;
@@ -79,10 +84,20 @@ public final class SpotifyStateStore {
         public final long positionMs;
         public final long positionUpdateTimeMs;
         public final float playbackSpeed;
+        public final String activePackage;
 
         public State(String title, String artist, boolean isPlaying,
                      boolean hasShuffle, boolean shuffled, boolean hasLike, boolean liked,
                      long durationMs, long positionMs, long positionUpdateTimeMs, float playbackSpeed) {
+            this(title, artist, isPlaying, hasShuffle, shuffled, hasLike, liked,
+                    durationMs, positionMs, positionUpdateTimeMs, playbackSpeed,
+                    MediaPlayerRegistry.PKG_SPOTIFY);
+        }
+
+        public State(String title, String artist, boolean isPlaying,
+                     boolean hasShuffle, boolean shuffled, boolean hasLike, boolean liked,
+                     long durationMs, long positionMs, long positionUpdateTimeMs, float playbackSpeed,
+                     String activePackage) {
             this.title = title;
             this.artist = artist;
             this.isPlaying = isPlaying;
@@ -94,6 +109,9 @@ public final class SpotifyStateStore {
             this.positionMs = positionMs;
             this.positionUpdateTimeMs = positionUpdateTimeMs;
             this.playbackSpeed = playbackSpeed;
+            this.activePackage = (activePackage != null && !activePackage.isEmpty())
+                    ? activePackage
+                    : MediaPlayerRegistry.PKG_SPOTIFY;
         }
     }
 
@@ -114,7 +132,7 @@ public final class SpotifyStateStore {
             Boolean hasLike,
             Boolean liked
     ) {
-        save(context, title, artist, isPlaying, hasShuffle, null, hasLike, liked, null, null, null, null);
+        save(context, title, artist, isPlaying, hasShuffle, null, hasLike, liked, null, null, null, null, null);
     }
 
     public static void save(
@@ -131,7 +149,7 @@ public final class SpotifyStateStore {
             Float playbackSpeed
     ) {
         save(context, title, artist, isPlaying, hasShuffle, null, hasLike, liked,
-                durationMs, positionMs, positionUpdateTimeMs, playbackSpeed);
+                durationMs, positionMs, positionUpdateTimeMs, playbackSpeed, null);
     }
 
     public static void save(
@@ -147,6 +165,25 @@ public final class SpotifyStateStore {
             Long positionMs,
             Long positionUpdateTimeMs,
             Float playbackSpeed
+    ) {
+        save(context, title, artist, isPlaying, hasShuffle, shuffled, hasLike, liked,
+                durationMs, positionMs, positionUpdateTimeMs, playbackSpeed, null);
+    }
+
+    public static void save(
+            Context context,
+            String title,
+            String artist,
+            boolean isPlaying,
+            Boolean hasShuffle,
+            Boolean shuffled,
+            Boolean hasLike,
+            Boolean liked,
+            Long durationMs,
+            Long positionMs,
+            Long positionUpdateTimeMs,
+            Float playbackSpeed,
+            String activePackage
     ) {
         SharedPreferences prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
         String safeTitle = (title != null && !title.trim().isEmpty())
@@ -176,6 +213,7 @@ public final class SpotifyStateStore {
         if (positionMs != null) editor.putLong(KEY_POSITION_MS, Math.max(0L, positionMs));
         if (positionUpdateTimeMs != null) editor.putLong(KEY_POS_UPDATE_TIME, positionUpdateTimeMs);
         if (playbackSpeed != null) editor.putFloat(KEY_PLAYBACK_SPEED, playbackSpeed > 0f ? playbackSpeed : 1f);
+        if (activePackage != null && !activePackage.isEmpty()) editor.putString(KEY_ACTIVE_PACKAGE, activePackage);
 
         editor.apply();
     }
@@ -195,10 +233,71 @@ public final class SpotifyStateStore {
         long positionMs = prefs.getLong(KEY_POSITION_MS, 0L);
         long posUpdateTimeMs = prefs.getLong(KEY_POS_UPDATE_TIME, 0L);
         float playbackSpeed = prefs.getFloat(KEY_PLAYBACK_SPEED, 1f);
+        String activePackage = prefs.getString(KEY_ACTIVE_PACKAGE, MediaPlayerRegistry.PKG_SPOTIFY);
         return new State(
                 title, artist, isPlaying, hasShuffle, shuffled, hasLike, liked,
-                durationMs, positionMs, posUpdateTimeMs, playbackSpeed
+                durationMs, positionMs, posUpdateTimeMs, playbackSpeed, activePackage
         );
+    }
+
+    public static boolean isAlbumArtColorsEnabled(Context context) {
+        SharedPreferences prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
+        return prefs.getBoolean(KEY_ALBUM_ART_COLORS, false);
+    }
+
+    public static void setAlbumArtColorsEnabled(Context context, boolean enabled) {
+        context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+                .edit()
+                .putBoolean(KEY_ALBUM_ART_COLORS, enabled)
+                .apply();
+    }
+
+    public static boolean isPlayerEnabled(Context context, MediaPlayerRegistry.Player player) {
+        if (player == null) return false;
+        SharedPreferences prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
+        return prefs.getBoolean(KEY_PLAYER_PREFIX + player.id, true);
+    }
+
+    public static void setPlayerEnabled(Context context, MediaPlayerRegistry.Player player, boolean enabled) {
+        if (player == null) return;
+        context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+                .edit()
+                .putBoolean(KEY_PLAYER_PREFIX + player.id, enabled)
+                .apply();
+    }
+
+    public static int getEnabledPlayerCount(Context context) {
+        int count = 0;
+        for (MediaPlayerRegistry.Player player : MediaPlayerRegistry.Player.values()) {
+            if (isPlayerEnabled(context, player)) count++;
+        }
+        return count;
+    }
+
+    public static int getArtSeedColor(Context context) {
+        File active = new File(context.getCacheDir(), ART_FILE_NAME);
+        if (!active.exists()) return 0;
+        SharedPreferences prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
+        String artKey = prefs.getString(KEY_ART_KEY, "");
+        String seedKey = prefs.getString(KEY_ART_SEED_KEY, "");
+        int cachedSeed = prefs.getInt(KEY_ART_SEED_COLOR, 0);
+        if (cachedSeed != 0 && !artKey.isEmpty() && artKey.equals(seedKey)) {
+            return cachedSeed;
+        }
+        Bitmap bmp = loadAlbumArt(context);
+        if (bmp == null) return cachedSeed;
+        try {
+            int extracted = AlbumPaletteExtractor.extractSeedColor(bmp);
+            if (extracted != 0) {
+                prefs.edit()
+                        .putInt(KEY_ART_SEED_COLOR, extracted)
+                        .putString(KEY_ART_SEED_KEY, artKey)
+                        .apply();
+            }
+            return extracted;
+        } finally {
+            bmp.recycle();
+        }
     }
 
     public static int getAnimPreset(Context context) {
@@ -273,10 +372,25 @@ public final class SpotifyStateStore {
 
         if (copyAtomically(context, cached, active)) {
             cached.setLastModified(System.currentTimeMillis());
-            prefs.edit()
+            int seedColor = 0;
+            Bitmap decoded = null;
+            try {
+                decoded = BitmapFactory.decodeFile(active.getAbsolutePath());
+                if (decoded != null) {
+                    seedColor = AlbumPaletteExtractor.extractSeedColor(decoded);
+                }
+            } catch (Throwable ignored) {
+            } finally {
+                if (decoded != null) decoded.recycle();
+            }
+            SharedPreferences.Editor editor = prefs.edit()
                     .putString(KEY_ART_KEY, targetKey)
-                    .putLong(KEY_ART_VERSION, System.currentTimeMillis())
-                    .apply();
+                    .putLong(KEY_ART_VERSION, System.currentTimeMillis());
+            if (seedColor != 0) {
+                editor.putInt(KEY_ART_SEED_COLOR, seedColor)
+                        .putString(KEY_ART_SEED_KEY, targetKey);
+            }
+            editor.apply();
             return true;
         }
         return false;
@@ -503,10 +617,15 @@ public final class SpotifyStateStore {
             copyAtomically(context, active, cached);
             trimCache(context);
 
-            prefs.edit()
+            int seedColor = AlbumPaletteExtractor.extractSeedColor(rounded);
+            SharedPreferences.Editor editor = prefs.edit()
                     .putString(KEY_ART_KEY, artKey)
-                    .putLong(KEY_ART_VERSION, System.currentTimeMillis())
-                    .apply();
+                    .putLong(KEY_ART_VERSION, System.currentTimeMillis());
+            if (seedColor != 0) {
+                editor.putInt(KEY_ART_SEED_COLOR, seedColor)
+                        .putString(KEY_ART_SEED_KEY, artKey);
+            }
+            editor.apply();
             return true;
         } catch (Throwable ignored) {
             return false;

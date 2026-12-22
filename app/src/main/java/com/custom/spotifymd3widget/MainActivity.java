@@ -31,6 +31,11 @@ public class MainActivity extends Activity {
     private FrameLayout previewMedium;
     private FrameLayout previewSquare;
     private FrameLayout previewLarge;
+    private Button btnPaletteSystem;
+    private Button btnPaletteAlbum;
+    private Button btnPlayerSpotify;
+    private Button btnPlayerDotify;
+    private Button btnPlayerYandex;
     private Button[] animButtons;
 
     private final Handler previewHandler = new Handler(Looper.getMainLooper());
@@ -72,11 +77,24 @@ public class MainActivity extends Activity {
 
         Button btnRefresh = findViewById(R.id.btn_refresh_widget);
         btnRefresh.setOnClickListener(v -> {
+            SpotifyMediaListenerService.refreshSessions(this);
             SpotifyMediaListenerService.syncNow(this);
             SpotifyMd3WidgetProvider.updateAllWidgets(this);
             refreshStatus();
             renderGallery();
         });
+
+        btnPaletteSystem = findViewById(R.id.btn_palette_system);
+        btnPaletteAlbum = findViewById(R.id.btn_palette_album);
+        btnPaletteSystem.setOnClickListener(v -> setAlbumArtPalette(false));
+        btnPaletteAlbum.setOnClickListener(v -> setAlbumArtPalette(true));
+
+        btnPlayerSpotify = findViewById(R.id.btn_player_spotify);
+        btnPlayerDotify = findViewById(R.id.btn_player_dotify);
+        btnPlayerYandex = findViewById(R.id.btn_player_yandex);
+        btnPlayerSpotify.setOnClickListener(v -> togglePlayer(MediaPlayerRegistry.Player.SPOTIFY));
+        btnPlayerDotify.setOnClickListener(v -> togglePlayer(MediaPlayerRegistry.Player.DOTIFY));
+        btnPlayerYandex.setOnClickListener(v -> togglePlayer(MediaPlayerRegistry.Player.YANDEX_MUSIC));
 
         animButtons = new Button[] {
                 findViewById(R.id.btn_anim_off),
@@ -91,18 +109,31 @@ public class MainActivity extends Activity {
                 refreshAnimButtons();
             });
         }
+
+        refreshPaletteButtons();
+        refreshPlayerButtons();
         refreshAnimButtons();
     }
 
     @Override
     protected void onResume() {
         super.onResume();
-        if (getIntent() != null && getIntent().getBooleanExtra("demo_preview", false)) {
-            seedDemoPreviewIfEmpty();
+        if (getIntent() != null) {
+            if (getIntent().hasExtra("demo_album_palette")) {
+                SpotifyStateStore.setAlbumArtColorsEnabled(
+                        this,
+                        getIntent().getBooleanExtra("demo_album_palette", false)
+                );
+            }
+            if (getIntent().getBooleanExtra("demo_preview", false)) {
+                seedDemoPreviewIfEmpty();
+            }
         }
         SpotifyMediaListenerService.syncNow(this);
         SpotifyMd3WidgetProvider.updateAllWidgets(this);
         refreshStatus();
+        refreshPaletteButtons();
+        refreshPlayerButtons();
         refreshAnimButtons();
         renderGallery();
         previewHandler.removeCallbacks(previewTickRunnable);
@@ -115,15 +146,53 @@ public class MainActivity extends Activity {
         super.onPause();
     }
 
+    private void setAlbumArtPalette(boolean enabled) {
+        SpotifyStateStore.setAlbumArtColorsEnabled(this, enabled);
+        refreshPaletteButtons();
+        SpotifyMd3WidgetProvider.updateAllWidgets(this);
+        renderGallery();
+    }
+
+    private void togglePlayer(MediaPlayerRegistry.Player player) {
+        boolean currentlyEnabled = SpotifyStateStore.isPlayerEnabled(this, player);
+        if (currentlyEnabled && SpotifyStateStore.getEnabledPlayerCount(this) <= 1) {
+            Toast.makeText(this, R.string.toast_keep_one_player, Toast.LENGTH_SHORT).show();
+            return;
+        }
+        SpotifyStateStore.setPlayerEnabled(this, player, !currentlyEnabled);
+        refreshPlayerButtons();
+        SpotifyMediaListenerService.refreshSessions(this);
+        SpotifyMediaListenerService.syncNow(this);
+        SpotifyMd3WidgetProvider.updateAllWidgets(this);
+        refreshStatus();
+        renderGallery();
+    }
+
+    private void applyPillState(Button btn, boolean selected) {
+        if (btn == null) return;
+        int onPrimary = getColor(R.color.md3_on_primary);
+        int onSurface = getColor(R.color.md3_on_surface);
+        btn.setBackgroundResource(selected ? R.drawable.btn_filled : R.drawable.btn_surface_pill);
+        btn.setTextColor(selected ? onPrimary : onSurface);
+    }
+
+    private void refreshPaletteButtons() {
+        boolean albumColors = SpotifyStateStore.isAlbumArtColorsEnabled(this);
+        applyPillState(btnPaletteSystem, !albumColors);
+        applyPillState(btnPaletteAlbum, albumColors);
+    }
+
+    private void refreshPlayerButtons() {
+        applyPillState(btnPlayerSpotify, SpotifyStateStore.isPlayerEnabled(this, MediaPlayerRegistry.Player.SPOTIFY));
+        applyPillState(btnPlayerDotify, SpotifyStateStore.isPlayerEnabled(this, MediaPlayerRegistry.Player.DOTIFY));
+        applyPillState(btnPlayerYandex, SpotifyStateStore.isPlayerEnabled(this, MediaPlayerRegistry.Player.YANDEX_MUSIC));
+    }
+
     private void refreshAnimButtons() {
         if (animButtons == null) return;
         int active = SpotifyStateStore.getAnimPreset(this);
-        int onPrimary = getColor(R.color.md3_on_primary);
-        int onSurface = getColor(R.color.md3_on_surface);
         for (int i = 0; i < animButtons.length; i++) {
-            boolean isSel = (i == active);
-            animButtons[i].setBackgroundResource(isSel ? R.drawable.btn_filled : R.drawable.btn_surface_pill);
-            animButtons[i].setTextColor(isSel ? onPrimary : onSurface);
+            applyPillState(animButtons[i], i == active);
         }
     }
 
@@ -142,7 +211,8 @@ public class MainActivity extends Activity {
                 185000L,
                 74000L,
                 SystemClock.elapsedRealtime(),
-                1.0f
+                1.0f,
+                MediaPlayerRegistry.PKG_SPOTIFY
         );
         Bitmap art = Bitmap.createBitmap(192, 192, Bitmap.Config.ARGB_8888);
         Canvas canvas = new Canvas(art);
@@ -164,7 +234,8 @@ public class MainActivity extends Activity {
         statusListener.setText(enabled ? R.string.status_listener_ok : R.string.status_listener_missing);
         SpotifyStateStore.State state = SpotifyStateStore.load(this);
         String playLabel = state.isPlaying ? "Играет" : "Пауза";
-        statusTrack.setText(state.title + " — " + state.artist + " (" + playLabel + ")");
+        String playerName = MediaPlayerRegistry.getDisplayName(state.activePackage);
+        statusTrack.setText(playerName + " · " + state.title + " — " + state.artist + " (" + playLabel + ")");
     }
 
     private void renderGallery() {

@@ -4,6 +4,7 @@ import android.app.PendingIntent;
 import android.appwidget.AppWidgetManager;
 import android.content.Context;
 import android.content.Intent;
+import android.content.res.ColorStateList;
 import android.content.res.Configuration;
 import android.net.Uri;
 import android.os.Bundle;
@@ -170,6 +171,14 @@ public final class WidgetRenderer {
         float controlsWidth = m.controlsWidth;
 
         SpotifyStateStore.State state = SpotifyStateStore.load(ctx);
+        AlbumPaletteExtractor.PalettePair palette = null;
+        if (SpotifyStateStore.isAlbumArtColorsEnabled(ctx)) {
+            int seed = SpotifyStateStore.getArtSeedColor(ctx);
+            if (seed != 0) {
+                palette = AlbumPaletteExtractor.buildPalette(seed);
+            }
+        }
+
         RemoteViews views = new RemoteViews(ctx.getPackageName(), m.layoutRes);
 
         // 1. Hide arms >= armsVisible FIRST (never mix with width changes that trigger delayed disappearing)
@@ -178,16 +187,44 @@ public final class WidgetRenderer {
             views.setViewVisibility(ARM_IDS[k], View.GONE);
         }
 
-        // 2. Texts, art, backgrounds
+        // 2. Surface, texts, album art, player badge, capsule shapes & colors
+        applyBgColor(
+                views,
+                R.id.widget_content,
+                palette,
+                palette != null ? palette.light.surfaceContainer : 0,
+                palette != null ? palette.dark.surfaceContainer : 0,
+                R.color.md3_surface_container
+        );
+
         views.setTextViewText(R.id.track_title, state.title);
         views.setTextViewText(R.id.track_artist, state.artist);
+        applyTextColor(
+                views,
+                R.id.track_title,
+                palette,
+                palette != null ? palette.light.onSurface : 0,
+                palette != null ? palette.dark.onSurface : 0,
+                R.color.md3_on_surface
+        );
+        applyTextColor(
+                views,
+                R.id.track_artist,
+                palette,
+                palette != null ? palette.light.onSurfaceVariant : 0,
+                palette != null ? palette.dark.onSurfaceVariant : 0,
+                R.color.md3_on_surface_variant
+        );
+
         if (kind == LayoutKind.SMALL) {
             views.setViewVisibility(R.id.track_artist, hDp < 78f ? View.GONE : View.VISIBLE);
         } else {
             Uri uri = SpotifyStateStore.artUri(ctx);
             if (uri != null) {
+                views.setInt(R.id.album_art, "setBackgroundResource", 0);
                 views.setImageViewUri(R.id.album_art, uri);
             } else {
+                views.setInt(R.id.album_art, "setBackgroundResource", R.drawable.album_art_placeholder_bg);
                 views.setImageViewResource(R.id.album_art, R.drawable.ic_music_note);
             }
         }
@@ -198,44 +235,197 @@ public final class WidgetRenderer {
             views.setViewVisibility(R.id.track_artist, hDp < 84f ? View.GONE : View.VISIBLE);
         }
 
+        if (kind == LayoutKind.SQUARE || kind == LayoutKind.LARGE) {
+            applyBgColor(
+                    views,
+                    R.id.cap_open_fill,
+                    palette,
+                    palette != null ? palette.light.surfaceContainerHigh : 0,
+                    palette != null ? palette.dark.surfaceContainerHigh : 0,
+                    R.color.md3_surface_container_high
+            );
+            views.setImageViewResource(R.id.cap_open_icon, MediaPlayerRegistry.getIconRes(state.activePackage));
+            applyIconColor(
+                    views,
+                    R.id.cap_open_icon,
+                    palette,
+                    palette != null ? palette.light.onSurface : 0,
+                    palette != null ? palette.dark.onSurface : 0,
+                    R.color.md3_on_surface
+            );
+        }
+
         String pressed = (widgetId >= 0 && PressAnimator.pressedWidgetId == widgetId)
                 ? PressAnimator.pressedCap
                 : null;
 
+        // Prev capsule
         views.setInt(
                 R.id.cap_prev,
                 "setBackgroundResource",
-                "prev".equals(pressed) ? R.drawable.cap_prev_pressed : R.drawable.cap_prev
+                "prev".equals(pressed) ? R.drawable.cap_shape_pressed_8 : R.drawable.cap_shape_pill
         );
+        applyBgColor(
+                views,
+                R.id.cap_prev_fill,
+                palette,
+                palette != null ? palette.light.secondaryContainer : 0,
+                palette != null ? palette.dark.secondaryContainer : 0,
+                R.color.md3_secondary_container
+        );
+        applyIconColor(
+                views,
+                R.id.cap_prev_icon,
+                palette,
+                palette != null ? palette.light.onSecondaryContainer : 0,
+                palette != null ? palette.dark.onSecondaryContainer : 0,
+                R.color.md3_on_secondary_container
+        );
+
+        // Next capsule
         views.setInt(
                 R.id.cap_next,
                 "setBackgroundResource",
-                "next".equals(pressed) ? R.drawable.cap_next_pressed : R.drawable.cap_next
+                "next".equals(pressed) ? R.drawable.cap_shape_pressed_8 : R.drawable.cap_shape_pill
         );
-        int playBg;
+        applyBgColor(
+                views,
+                R.id.cap_next_fill,
+                palette,
+                palette != null ? palette.light.secondaryContainer : 0,
+                palette != null ? palette.dark.secondaryContainer : 0,
+                R.color.md3_secondary_container
+        );
+        applyIconColor(
+                views,
+                R.id.cap_next_icon,
+                palette,
+                palette != null ? palette.light.onSecondaryContainer : 0,
+                palette != null ? palette.dark.onSecondaryContainer : 0,
+                R.color.md3_on_secondary_container
+        );
+
+        // Play / Pause capsule
+        int playShape;
         if (state.isPlaying) {
-            playBg = "play".equals(pressed) ? R.drawable.cap_play_playing_pressed : R.drawable.cap_play_playing;
+            playShape = "play".equals(pressed) ? R.drawable.cap_shape_pressed_8 : R.drawable.cap_shape_squircle;
         } else {
-            playBg = "play".equals(pressed) ? R.drawable.cap_play_paused_pressed : R.drawable.cap_play_paused;
+            playShape = "play".equals(pressed) ? R.drawable.cap_shape_pressed_9 : R.drawable.cap_shape_pill;
         }
-        views.setInt(R.id.cap_play, "setBackgroundResource", playBg);
+        views.setInt(R.id.cap_play, "setBackgroundResource", playShape);
+        applyBgColor(
+                views,
+                R.id.cap_play_fill,
+                palette,
+                palette != null ? palette.light.primary : 0,
+                palette != null ? palette.dark.primary : 0,
+                R.color.md3_primary
+        );
+        views.setImageViewResource(
+                R.id.cap_play_icon,
+                state.isPlaying ? R.drawable.ic_pause_on_primary : R.drawable.ic_play_on_primary
+        );
+        applyIconColor(
+                views,
+                R.id.cap_play_icon,
+                palette,
+                palette != null ? palette.light.onPrimary : 0,
+                palette != null ? palette.dark.onPrimary : 0,
+                R.color.md3_on_primary
+        );
 
         if (kind == LayoutKind.LARGE) {
-            int shuffleBg;
+            // Shuffle capsule
+            int shuffleShape;
             if (state.shuffled) {
-                shuffleBg = "shuffle".equals(pressed) ? R.drawable.cap_shuffle_on_pressed : R.drawable.cap_shuffle_on;
+                shuffleShape = "shuffle".equals(pressed) ? R.drawable.cap_shape_pressed_8 : R.drawable.cap_shape_squircle;
             } else {
-                shuffleBg = "shuffle".equals(pressed) ? R.drawable.cap_shuffle_pressed : R.drawable.cap_shuffle;
+                shuffleShape = "shuffle".equals(pressed) ? R.drawable.cap_shape_pressed_8 : R.drawable.cap_shape_pill;
             }
-            views.setInt(R.id.cap_shuffle, "setBackgroundResource", shuffleBg);
+            views.setInt(R.id.cap_shuffle, "setBackgroundResource", shuffleShape);
+            if (state.shuffled) {
+                applyBgColor(
+                        views,
+                        R.id.cap_shuffle_fill,
+                        palette,
+                        palette != null ? palette.light.primaryContainer : 0,
+                        palette != null ? palette.dark.primaryContainer : 0,
+                        R.color.md3_primary_container
+                );
+                applyIconColor(
+                        views,
+                        R.id.cap_shuffle_icon,
+                        palette,
+                        palette != null ? palette.light.onPrimaryContainer : 0,
+                        palette != null ? palette.dark.onPrimaryContainer : 0,
+                        R.color.md3_on_primary_container
+                );
+            } else {
+                applyBgColor(
+                        views,
+                        R.id.cap_shuffle_fill,
+                        palette,
+                        palette != null ? palette.light.surfaceContainerHighest : 0,
+                        palette != null ? palette.dark.surfaceContainerHighest : 0,
+                        R.color.md3_surface_container_highest
+                );
+                applyIconColor(
+                        views,
+                        R.id.cap_shuffle_icon,
+                        palette,
+                        palette != null ? palette.light.onSurfaceVariant : 0,
+                        palette != null ? palette.dark.onSurfaceVariant : 0,
+                        R.color.md3_on_surface_variant
+                );
+            }
 
-            int likeBg;
+            // Like capsule
+            int likeShape;
             if (state.liked) {
-                likeBg = "like".equals(pressed) ? R.drawable.cap_like_on_pressed : R.drawable.cap_like_on;
+                likeShape = "like".equals(pressed) ? R.drawable.cap_shape_pressed_8 : R.drawable.cap_shape_squircle;
             } else {
-                likeBg = "like".equals(pressed) ? R.drawable.cap_like_off_pressed : R.drawable.cap_like_off;
+                likeShape = "like".equals(pressed) ? R.drawable.cap_shape_pressed_8 : R.drawable.cap_shape_pill;
             }
-            views.setInt(R.id.cap_like, "setBackgroundResource", likeBg);
+            views.setInt(R.id.cap_like, "setBackgroundResource", likeShape);
+            views.setImageViewResource(
+                    R.id.cap_like_icon,
+                    state.liked ? R.drawable.ic_fav_on_tertiary_solid : R.drawable.ic_fav_border_on_tertiary
+            );
+            if (state.liked) {
+                applyBgColor(
+                        views,
+                        R.id.cap_like_fill,
+                        palette,
+                        palette != null ? palette.light.tertiary : 0,
+                        palette != null ? palette.dark.tertiary : 0,
+                        R.color.md3_tertiary
+                );
+                applyIconColor(
+                        views,
+                        R.id.cap_like_icon,
+                        palette,
+                        palette != null ? palette.light.onTertiary : 0,
+                        palette != null ? palette.dark.onTertiary : 0,
+                        R.color.md3_on_tertiary
+                );
+            } else {
+                applyBgColor(
+                        views,
+                        R.id.cap_like_fill,
+                        palette,
+                        palette != null ? palette.light.tertiaryContainer : 0,
+                        palette != null ? palette.dark.tertiaryContainer : 0,
+                        R.color.md3_tertiary_container
+                );
+                applyIconColor(
+                        views,
+                        R.id.cap_like_icon,
+                        palette,
+                        palette != null ? palette.light.onTertiaryContainer : 0,
+                        palette != null ? palette.dark.onTertiaryContainer : 0,
+                        R.color.md3_on_tertiary_container
+                );
+            }
         }
 
         boolean hasDuration = state.durationMs > 0L;
@@ -249,8 +439,63 @@ public final class WidgetRenderer {
                 views.setViewVisibility(R.id.progress_wave_avd, state.isPlaying ? View.VISIBLE : View.GONE);
                 views.setViewVisibility(R.id.progress_flat_active, state.isPlaying ? View.GONE : View.VISIBLE);
 
+                if (palette != null) {
+                    views.setColorStateList(
+                            R.id.progress_wave_avd,
+                            "setIndeterminateTintList",
+                            ColorStateList.valueOf(palette.light.primary),
+                            ColorStateList.valueOf(palette.dark.primary)
+                    );
+                } else {
+                    views.setColorStateList(
+                            R.id.progress_wave_avd,
+                            "setIndeterminateTintList",
+                            R.color.md3_primary
+                    );
+                }
+                applyIconColor(
+                        views,
+                        R.id.progress_flat_active,
+                        palette,
+                        palette != null ? palette.light.primary : 0,
+                        palette != null ? palette.dark.primary : 0,
+                        R.color.md3_primary
+                );
+                applyIconColor(
+                        views,
+                        R.id.progress_thumb,
+                        palette,
+                        palette != null ? palette.light.primary : 0,
+                        palette != null ? palette.dark.primary : 0,
+                        R.color.md3_primary
+                );
+                applyIconColor(
+                        views,
+                        R.id.progress_inactive_track,
+                        palette,
+                        palette != null ? palette.light.onSurfaceVariant : 0,
+                        palette != null ? palette.dark.onSurfaceVariant : 0,
+                        R.color.md3_on_surface_variant
+                );
+
                 if (kind == LayoutKind.LARGE) {
                     views.setViewVisibility(R.id.progress_row, View.VISIBLE);
+                    applyTextColor(
+                            views,
+                            R.id.time_elapsed,
+                            palette,
+                            palette != null ? palette.light.onSurfaceVariant : 0,
+                            palette != null ? palette.dark.onSurfaceVariant : 0,
+                            R.color.md3_on_surface_variant
+                    );
+                    applyTextColor(
+                            views,
+                            R.id.time_duration,
+                            palette,
+                            palette != null ? palette.light.onSurfaceVariant : 0,
+                            palette != null ? palette.dark.onSurfaceVariant : 0,
+                            R.color.md3_on_surface_variant
+                    );
                     long base = SystemClock.elapsedRealtime() - livePos;
                     if (state.isPlaying) {
                         views.setChronometer(R.id.time_elapsed, base, null, true);
@@ -387,6 +632,51 @@ public final class WidgetRenderer {
         }
 
         return views;
+    }
+
+    private static void applyBgColor(
+            RemoteViews views,
+            int viewId,
+            AlbumPaletteExtractor.PalettePair palette,
+            int lightColor,
+            int darkColor,
+            int fallbackColorRes
+    ) {
+        if (palette != null) {
+            views.setColorInt(viewId, "setBackgroundColor", lightColor, darkColor);
+        } else {
+            views.setColor(viewId, "setBackgroundColor", fallbackColorRes);
+        }
+    }
+
+    private static void applyIconColor(
+            RemoteViews views,
+            int viewId,
+            AlbumPaletteExtractor.PalettePair palette,
+            int lightColor,
+            int darkColor,
+            int fallbackColorRes
+    ) {
+        if (palette != null) {
+            views.setColorInt(viewId, "setColorFilter", lightColor, darkColor);
+        } else {
+            views.setColor(viewId, "setColorFilter", fallbackColorRes);
+        }
+    }
+
+    private static void applyTextColor(
+            RemoteViews views,
+            int viewId,
+            AlbumPaletteExtractor.PalettePair palette,
+            int lightColor,
+            int darkColor,
+            int fallbackColorRes
+    ) {
+        if (palette != null) {
+            views.setColorInt(viewId, "setTextColor", lightColor, darkColor);
+        } else {
+            views.setColor(viewId, "setTextColor", fallbackColorRes);
+        }
     }
 
     private static float clamp(float value, float min, float max) {

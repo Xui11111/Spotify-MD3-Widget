@@ -1,114 +1,173 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@android:id/background"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@drawable/widget_bg"
-    android:clipToOutline="true"
-    android:orientation="vertical"
-    android:paddingStart="12dp"
-    android:paddingTop="10dp"
-    android:paddingEnd="12dp"
-    android:paddingBottom="10dp">
+    android:clipToOutline="true">
 
     <LinearLayout
-        android:id="@+id/track_info_container"
+        android:id="@+id/widget_content"
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:gravity="center"
-        android:orientation="vertical">
+        android:layout_height="match_parent"
+        android:background="@color/md3_surface_container"
+        android:orientation="vertical"
+        android:paddingStart="12dp"
+        android:paddingTop="10dp"
+        android:paddingEnd="12dp"
+        android:paddingBottom="10dp">
 
-        <TextView
-            android:id="@+id/track_title"
+        <LinearLayout
+            android:id="@+id/track_info_container"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:ellipsize="end"
-            android:fontFamily="google-sans-medium"
             android:gravity="center"
-            android:includeFontPadding="false"
-            android:maxLines="1"
-            android:text="@string/default_title"
-            android:textColor="@color/md3_on_surface"
-            android:textSize="13sp" />
+            android:orientation="vertical">
 
-        <TextView
-            android:id="@+id/track_artist"
+            <TextView
+                android:id="@+id/track_title"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:ellipsize="end"
+                android:fontFamily="google-sans-medium"
+                android:gravity="center"
+                android:includeFontPadding="false"
+                android:maxLines="1"
+                android:text="@string/default_title"
+                android:textColor="@color/md3_on_surface"
+                android:textSize="13sp" />
+
+            <TextView
+                android:id="@+id/track_artist"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="1dp"
+                android:ellipsize="end"
+                android:fontFamily="google-sans-text"
+                android:gravity="center"
+                android:includeFontPadding="false"
+                android:maxLines="1"
+                android:text="@string/default_artist"
+                android:textColor="@color/md3_on_surface_variant"
+                android:textSize="11sp" />
+        </LinearLayout>
+
+        <FrameLayout
+            android:layout_width="0dp"
+            android:layout_height="0dp"
+            android:layout_weight="1" />
+
+        <LinearLayout
+            android:id="@+id/controls_row"
             android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="1dp"
-            android:ellipsize="end"
-            android:fontFamily="google-sans-text"
+            android:layout_height="36dp"
+            android:layout_marginTop="2dp"
+            android:animateLayoutChanges="true"
             android:gravity="center"
-            android:includeFontPadding="false"
-            android:maxLines="1"
-            android:text="@string/default_artist"
-            android:textColor="@color/md3_on_surface_variant"
-            android:textSize="11sp" />
+            android:orientation="horizontal">
+
+            <FrameLayout
+                android:id="@+id/cap_prev"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:background="@drawable/cap_shape_pill"
+                android:clipToOutline="true"
+                android:contentDescription="@string/cd_prev"
+                android:foreground="@drawable/ripple_overlay_on_secondary">
+
+                <FrameLayout
+                    android:id="@+id/cap_prev_fill"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:background="@color/md3_secondary_container" />
+
+                <ImageView
+                    android:id="@+id/cap_prev_icon"
+                    android:layout_width="24dp"
+                    android:layout_height="24dp"
+                    android:layout_gravity="center"
+                    android:importantForAccessibility="no"
+                    android:src="@drawable/ic_prev_on_secondary" />
+            </FrameLayout>
+
+            <FrameLayout
+                android:id="@+id/cap_play"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_marginStart="6dp"
+                android:layout_weight="1.45"
+                android:background="@drawable/cap_shape_pill"
+                android:clipToOutline="true"
+                android:contentDescription="@string/cd_play_pause"
+                android:foreground="@drawable/ripple_overlay_on_primary">
+
+                <FrameLayout
+                    android:id="@+id/cap_play_fill"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:background="@color/md3_primary" />
+
+                <ImageView
+                    android:id="@+id/cap_play_icon"
+                    android:layout_width="24dp"
+                    android:layout_height="24dp"
+                    android:layout_gravity="center"
+                    android:importantForAccessibility="no"
+                    android:src="@drawable/ic_play_on_primary" />
+            </FrameLayout>
+
+            <FrameLayout
+                android:id="@+id/cap_next"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_marginStart="6dp"
+                android:layout_weight="1"
+                android:background="@drawable/cap_shape_pill"
+                android:clipToOutline="true"
+                android:contentDescription="@string/cd_next"
+                android:foreground="@drawable/ripple_overlay_on_secondary">
+
+                <FrameLayout
+                    android:id="@+id/cap_next_fill"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:background="@color/md3_secondary_container" />
+
+                <ImageView
+                    android:id="@+id/cap_next_icon"
+                    android:layout_width="24dp"
+                    android:layout_height="24dp"
+                    android:layout_gravity="center"
+                    android:importantForAccessibility="no"
+                    android:src="@drawable/ic_next_on_secondary" />
+            </FrameLayout>
+
+            <FrameLayout
+                android:id="@+id/arm0"
+                android:layout_width="0dp"
+                android:layout_height="0dp"
+                android:visibility="gone" />
+
+            <FrameLayout
+                android:id="@+id/arm1"
+                android:layout_width="0dp"
+                android:layout_height="0dp"
+                android:visibility="gone" />
+
+            <FrameLayout
+                android:id="@+id/arm2"
+                android:layout_width="0dp"
+                android:layout_height="0dp"
+                android:visibility="gone" />
+
+            <FrameLayout
+                android:id="@+id/arm3"
+                android:layout_width="0dp"
+                android:layout_height="0dp"
+                android:visibility="gone" />
+        </LinearLayout>
+
     </LinearLayout>
 
-    <FrameLayout
-        android:layout_width="0dp"
-        android:layout_height="0dp"
-        android:layout_weight="1" />
-
-    <LinearLayout
-        android:id="@+id/controls_row"
-        android:layout_width="match_parent"
-        android:layout_height="36dp"
-        android:layout_marginTop="2dp"
-        android:animateLayoutChanges="true"
-        android:gravity="center"
-        android:orientation="horizontal">
-
-        <ImageView
-            android:id="@+id/cap_prev"
-            android:layout_width="0dp"
-            android:layout_height="match_parent"
-            android:layout_weight="1"
-            android:background="@drawable/cap_prev"
-            android:contentDescription="@string/cd_prev" />
-
-        <ImageView
-            android:id="@+id/cap_play"
-            android:layout_width="0dp"
-            android:layout_height="match_parent"
-            android:layout_marginStart="6dp"
-            android:layout_weight="1.45"
-            android:background="@drawable/cap_play_paused"
-            android:contentDescription="@string/cd_play_pause" />
-
-        <ImageView
-            android:id="@+id/cap_next"
-            android:layout_width="0dp"
-            android:layout_height="match_parent"
-            android:layout_marginStart="6dp"
-            android:layout_weight="1"
-            android:background="@drawable/cap_next"
-            android:contentDescription="@string/cd_next" />
-
-        <FrameLayout
-            android:id="@+id/arm0"
-            android:layout_width="0dp"
-            android:layout_height="0dp"
-            android:visibility="gone" />
-
-        <FrameLayout
-            android:id="@+id/arm1"
-            android:layout_width="0dp"
-            android:layout_height="0dp"
-            android:visibility="gone" />
-
-        <FrameLayout
-            android:id="@+id/arm2"
-            android:layout_width="0dp"
-            android:layout_height="0dp"
-            android:visibility="gone" />
-
-        <FrameLayout
-            android:id="@+id/arm3"
-            android:layout_width="0dp"
-            android:layout_height="0dp"
-            android:visibility="gone" />
-    </LinearLayout>
-
-</LinearLayout>
+</FrameLayout>

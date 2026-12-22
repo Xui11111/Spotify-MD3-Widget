@@ -101,6 +101,118 @@
             android:layout_marginTop="24dp"
             android:layout_marginBottom="10dp"
             android:fontFamily="google-sans-medium"
+            android:text="@string/section_palette"
+            android:textColor="@color/md3_on_surface"
+            android:textSize="16sp" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="40dp"
+            android:orientation="horizontal">
+
+            <Button
+                android:id="@+id/btn_palette_system"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:background="@drawable/btn_filled"
+                android:fontFamily="google-sans-medium"
+                android:stateListAnimator="@null"
+                android:text="@string/palette_system"
+                android:textAllCaps="false"
+                android:textColor="@color/md3_on_primary"
+                android:textSize="13sp" />
+
+            <Button
+                android:id="@+id/btn_palette_album"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_marginStart="6dp"
+                android:layout_weight="1"
+                android:background="@drawable/btn_surface_pill"
+                android:fontFamily="google-sans-medium"
+                android:stateListAnimator="@null"
+                android:text="@string/palette_album"
+                android:textAllCaps="false"
+                android:textColor="@color/md3_on_surface"
+                android:textSize="13sp" />
+        </LinearLayout>
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:fontFamily="google-sans-text"
+            android:text="@string/palette_hint"
+            android:textColor="@color/md3_on_surface_variant"
+            android:textSize="12sp" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="22dp"
+            android:layout_marginBottom="10dp"
+            android:fontFamily="google-sans-medium"
+            android:text="@string/section_players"
+            android:textColor="@color/md3_on_surface"
+            android:textSize="16sp" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="40dp"
+            android:orientation="horizontal">
+
+            <Button
+                android:id="@+id/btn_player_spotify"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:background="@drawable/btn_filled"
+                android:fontFamily="google-sans-medium"
+                android:maxLines="1"
+                android:stateListAnimator="@null"
+                android:text="@string/player_spotify"
+                android:textAllCaps="false"
+                android:textColor="@color/md3_on_primary"
+                android:textSize="12.5sp" />
+
+            <Button
+                android:id="@+id/btn_player_dotify"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_marginStart="6dp"
+                android:layout_weight="0.95"
+                android:background="@drawable/btn_filled"
+                android:fontFamily="google-sans-medium"
+                android:maxLines="1"
+                android:stateListAnimator="@null"
+                android:text="@string/player_dotify"
+                android:textAllCaps="false"
+                android:textColor="@color/md3_on_primary"
+                android:textSize="12.5sp" />
+
+            <Button
+                android:id="@+id/btn_player_yandex"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_marginStart="6dp"
+                android:layout_weight="1.45"
+                android:background="@drawable/btn_filled"
+                android:fontFamily="google-sans-medium"
+                android:maxLines="1"
+                android:stateListAnimator="@null"
+                android:text="@string/player_yandex"
+                android:textAllCaps="false"
+                android:textColor="@color/md3_on_primary"
+                android:textSize="12.5sp" />
+        </LinearLayout>
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="24dp"
+            android:layout_marginBottom="10dp"
+            android:fontFamily="google-sans-medium"
             android:text="@string/section_anim_speed"
             android:textColor="@color/md3_on_surface"
             android:textSize="16sp" />

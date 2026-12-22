@@ -6,6 +6,9 @@
 
     <queries>
         <package android:name="com.spotify.music" />
+        <package android:name="com.spotify.lite" />
+        <package android:name="com.dotify.app" />
+        <package android:name="ru.yandex.music" />
     </queries>
 
     <application

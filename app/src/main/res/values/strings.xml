@@ -2,9 +2,9 @@
 <resources>
     <string name="app_name">Spotify MD3 Widget</string>
     <string name="widget_name">Spotify MD3</string>
-    <string name="widget_description">Плеер Spotify в стиле Material 3 Expressive с системными цветами</string>
+    <string name="widget_description">Виджет плеера в стиле Material 3 Expressive для Spotify, Dotify и Яндекс Музыки</string>
     <string name="listener_service_name">Spotify MD3 Media Listener</string>
-    <string name="default_title">Spotify</string>
+    <string name="default_title">Музыка</string>
     <string name="default_artist">Ничего не играет</string>
     <string name="cd_album_art">Обложка трека</string>
     <string name="cd_shuffle">Перемешать</string>
@@ -12,12 +12,22 @@
     <string name="cd_play_pause">Воспроизведение / Пауза</string>
     <string name="cd_next">Следующий трек</string>
     <string name="cd_like">Нравится</string>
-    <string name="cd_open_spotify">Открыть Spotify</string>
+    <string name="cd_open_spotify">Открыть плеер</string>
+    <string name="cd_open_player">Открыть плеер</string>
     <string name="btn_grant_access">Выдать доступ к уведомлениям</string>
     <string name="btn_add_widget">Добавить виджет на экран</string>
     <string name="btn_refresh_widget">Обновить виджет</string>
     <string name="status_listener_ok">Доступ к медиасессиям: включён</string>
     <string name="status_listener_missing">Доступ к медиасессиям: нужен доступ к уведомлениям</string>
+    <string name="section_palette">Цветовая палитра виджета</string>
+    <string name="palette_system">Системная MD3</string>
+    <string name="palette_album">Из обложки</string>
+    <string name="palette_hint">Подстраивает цвета фона, кнопок и волны прогресса под текущую обложку трека</string>
+    <string name="section_players">Подключённые плееры</string>
+    <string name="player_spotify">Spotify</string>
+    <string name="player_dotify">Dotify</string>
+    <string name="player_yandex">Яндекс Музыка</string>
+    <string name="toast_keep_one_player">Оставьте включённым хотя бы один плеер</string>
     <string name="section_anim_speed">Скорость анимации кнопок</string>
     <string name="anim_off">Выкл</string>
     <string name="anim_fast">Быстро</string>

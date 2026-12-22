@@ -81,7 +81,7 @@ public class SpotifyMd3WidgetProvider extends AppWidgetProvider {
                 handleCapsuleAction(context, widgetId, PlaybackCommand.LIKE, "like");
                 break;
             case ACTION_OPEN_SPOTIFY:
-                openSpotify(context);
+                openActivePlayer(context);
                 break;
             default:
                 break;
@@ -101,7 +101,7 @@ public class SpotifyMd3WidgetProvider extends AppWidgetProvider {
     }
 
     private void executeMediaCommand(Context context, PlaybackCommand command) {
-        MediaController controller = SpotifyMediaListenerService.getSpotifyController(context);
+        MediaController controller = SpotifyMediaListenerService.getActiveController(context);
         if (controller == null) {
             if (command == PlaybackCommand.PLAY_PAUSE) {
                 sendMediaPlayFallback(context);
@@ -193,30 +193,38 @@ public class SpotifyMd3WidgetProvider extends AppWidgetProvider {
     }
 
     private void sendMediaPlayFallback(Context context) {
-        ComponentName receiver = new ComponentName(
-                SpotifyMediaListenerService.SPOTIFY_PACKAGE,
-                "com.spotify.mediasession.mediasession.receiver.MediaButtonReceiver"
-        );
-        Intent down = new Intent(Intent.ACTION_MEDIA_BUTTON);
-        down.setComponent(receiver);
-        down.putExtra(Intent.EXTRA_KEY_EVENT, new KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_MEDIA_PLAY));
+        SpotifyStateStore.State state = SpotifyStateStore.load(context);
+        String targetPkg = MediaPlayerRegistry.resolveLaunchPackage(context, state.activePackage);
 
+        Intent down = new Intent(Intent.ACTION_MEDIA_BUTTON);
+        down.putExtra(Intent.EXTRA_KEY_EVENT, new KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_MEDIA_PLAY));
         Intent up = new Intent(Intent.ACTION_MEDIA_BUTTON);
-        up.setComponent(receiver);
         up.putExtra(Intent.EXTRA_KEY_EVENT, new KeyEvent(KeyEvent.ACTION_UP, KeyEvent.KEYCODE_MEDIA_PLAY));
+
+        if (MediaPlayerRegistry.PKG_SPOTIFY.equals(targetPkg)) {
+            ComponentName receiver = new ComponentName(
+                    MediaPlayerRegistry.PKG_SPOTIFY,
+                    "com.spotify.mediasession.mediasession.receiver.MediaButtonReceiver"
+            );
+            down.setComponent(receiver);
+            up.setComponent(receiver);
+        } else {
+            down.setPackage(targetPkg);
+            up.setPackage(targetPkg);
+        }
 
         try {
             context.sendBroadcast(down);
             context.sendBroadcast(up);
         } catch (Throwable ignored) {
-            openSpotify(context);
+            openActivePlayer(context);
         }
     }
 
-    private void openSpotify(Context context) {
-        Intent launch = context.getPackageManager().getLaunchIntentForPackage(
-                SpotifyMediaListenerService.SPOTIFY_PACKAGE
-        );
+    private void openActivePlayer(Context context) {
+        SpotifyStateStore.State state = SpotifyStateStore.load(context);
+        String targetPkg = MediaPlayerRegistry.resolveLaunchPackage(context, state.activePackage);
+        Intent launch = context.getPackageManager().getLaunchIntentForPackage(targetPkg);
         if (launch == null) return;
         launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
         context.startActivity(launch);
