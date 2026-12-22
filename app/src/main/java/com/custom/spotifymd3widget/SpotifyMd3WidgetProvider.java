@@ -151,13 +151,18 @@ public class SpotifyMd3WidgetProvider extends AppWidgetProvider {
                     controller.getTransportControls().sendCustomAction(action.getAction(), action.getExtras());
                 }
                 SpotifyStateStore.State current = SpotifyStateStore.load(context);
+                boolean nextShuffled = !current.shuffled;
+                SpotifyStateStore.markOptimisticShuffle(
+                        SpotifyStateStore.normalizeTrackKey(current.title, current.artist),
+                        nextShuffled
+                );
                 SpotifyStateStore.save(
                         context,
                         current.title,
                         current.artist,
                         current.isPlaying,
                         null,
-                        !current.shuffled,
+                        nextShuffled,
                         null,
                         null,
                         null,
@@ -173,6 +178,11 @@ public class SpotifyMd3WidgetProvider extends AppWidgetProvider {
                     controller.getTransportControls().sendCustomAction(action.getAction(), action.getExtras());
                 }
                 SpotifyStateStore.State current = SpotifyStateStore.load(context);
+                boolean nextLiked = !current.liked;
+                SpotifyStateStore.markOptimisticLike(
+                        SpotifyStateStore.normalizeTrackKey(current.title, current.artist),
+                        nextLiked
+                );
                 SpotifyStateStore.save(
                         context,
                         current.title,
@@ -181,7 +191,7 @@ public class SpotifyMd3WidgetProvider extends AppWidgetProvider {
                         null,
                         null,
                         null,
-                        !current.liked,
+                        nextLiked,
                         null,
                         null,
                         null,

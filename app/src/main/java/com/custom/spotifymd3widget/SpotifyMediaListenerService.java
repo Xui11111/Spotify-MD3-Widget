@@ -372,10 +372,11 @@ public class SpotifyMediaListenerService extends NotificationListenerService {
 
         SpotifyStateStore.State after = SpotifyStateStore.load(this);
         long afterLive = SpotifyStateStore.computeLivePositionMs(after);
-        boolean visualChanged = forceArtUpdate
+        boolean trackChanged = forceArtUpdate
                 || !before.title.equals(after.title)
                 || !before.artist.equals(after.artist)
-                || !before.activePackage.equals(after.activePackage)
+                || !before.activePackage.equals(after.activePackage);
+        boolean visualChanged = trackChanged
                 || before.isPlaying != after.isPlaying
                 || before.hasShuffle != after.hasShuffle
                 || before.shuffled != after.shuffled
@@ -385,7 +386,7 @@ public class SpotifyMediaListenerService extends NotificationListenerService {
                 || Math.abs(afterLive - beforeLive) > 1200L;
 
         ProgressTicker.sync(this);
-        if (visualChanged) {
+        if (visualChanged && (trackChanged || !PressAnimator.isAnimating())) {
             SpotifyMd3WidgetProvider.updateAllWidgets(this);
         }
         if (forceArtUpdate) {
@@ -473,9 +474,11 @@ public class SpotifyMediaListenerService extends NotificationListenerService {
         }
         return id.contains("collection") || id.contains("like") || id.contains("heart")
                 || id.contains("save") || id.contains("fav") || id.contains("love")
+                || id.contains("add_audio") || id.contains("delete_audio") || id.contains("audio_add")
                 || name.contains("коллекц") || name.contains("collection") || name.contains("like")
                 || name.contains("heart") || name.contains("save") || name.contains("нравится")
-                || name.contains("избранн") || name.contains("лайк");
+                || name.contains("избранн") || name.contains("лайк") || name.contains("мои аудио")
+                || name.contains("мою музыку") || name.contains("моей музыки");
     }
 
     public static PlaybackState.CustomAction findCustomAction(MediaController controller, boolean shuffle) {
@@ -568,7 +571,7 @@ public class SpotifyMediaListenerService extends NotificationListenerService {
                     String nameLower = nameStr.toLowerCase(Locale.ROOT);
                     if (idLower.contains("remove") || idLower.contains("unlike") || idLower.contains("unfav")
                             || idLower.contains("unsave") || idLower.contains("filled") || idLower.contains("liked")
-                            || nameLower.contains("удалить") || nameLower.contains("убрать")) {
+                            || idLower.contains("delete") || nameLower.contains("удал") || nameLower.contains("убр")) {
                         liked = true;
                         likedDetermined = true;
                     } else if (idLower.contains("add") || nameLower.contains("добавить")) {
@@ -584,10 +587,18 @@ public class SpotifyMediaListenerService extends NotificationListenerService {
                 Rating rating = metadata.getRating(MediaMetadata.METADATA_KEY_USER_RATING);
                 if (rating != null && rating.isRated()) {
                     liked = rating.hasHeart() || rating.isThumbUp();
+                    likedDetermined = true;
                 }
             } catch (Throwable ignored) {
             }
         }
+
+        SpotifyStateStore.State prevStored = SpotifyStateStore.load(context);
+        String resolvedTitle = (title != null && !title.trim().isEmpty()) ? title : prevStored.title;
+        String resolvedArtist = (artist != null && !artist.trim().isEmpty()) ? artist : prevStored.artist;
+        String resolvedTrackKey = SpotifyStateStore.normalizeTrackKey(resolvedTitle, resolvedArtist);
+        liked = SpotifyStateStore.resolveLiked(resolvedTrackKey, liked, likedDetermined);
+        shuffled = SpotifyStateStore.resolveShuffled(resolvedTrackKey, shuffled);
 
         SpotifyStateStore.save(
                 context,

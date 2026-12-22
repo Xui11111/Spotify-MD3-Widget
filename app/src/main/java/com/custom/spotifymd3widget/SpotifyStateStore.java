@@ -71,6 +71,55 @@ public final class SpotifyStateStore {
     private static final ExecutorService PRELOAD_EXECUTOR = Executors.newSingleThreadExecutor();
     private static final Set<String> PRELOADING_KEYS = ConcurrentHashMap.newKeySet();
     private static final Handler MAIN_HANDLER = new Handler(Looper.getMainLooper());
+    private static final long OPTIMISTIC_TOGGLE_MS = 1800L;
+
+    private static volatile String optimisticLikeTrackKey;
+    private static volatile boolean optimisticLiked;
+    private static volatile long optimisticLikeTimeMs;
+
+    private static volatile String optimisticShuffleTrackKey;
+    private static volatile boolean optimisticShuffled;
+    private static volatile long optimisticShuffleTimeMs;
+
+    public static void markOptimisticLike(String trackKey, boolean liked) {
+        optimisticLikeTrackKey = trackKey;
+        optimisticLiked = liked;
+        optimisticLikeTimeMs = SystemClock.elapsedRealtime();
+    }
+
+    public static boolean resolveLiked(String trackKey, boolean reportedLiked, boolean determined) {
+        String lockKey = optimisticLikeTrackKey;
+        if (lockKey != null && lockKey.equals(trackKey)
+                && (SystemClock.elapsedRealtime() - optimisticLikeTimeMs) < OPTIMISTIC_TOGGLE_MS) {
+            if (determined && reportedLiked == optimisticLiked) {
+                optimisticLikeTrackKey = null;
+                return reportedLiked;
+            }
+            return optimisticLiked;
+        }
+        optimisticLikeTrackKey = null;
+        return reportedLiked;
+    }
+
+    public static void markOptimisticShuffle(String trackKey, boolean shuffled) {
+        optimisticShuffleTrackKey = trackKey;
+        optimisticShuffled = shuffled;
+        optimisticShuffleTimeMs = SystemClock.elapsedRealtime();
+    }
+
+    public static boolean resolveShuffled(String trackKey, boolean reportedShuffled) {
+        String lockKey = optimisticShuffleTrackKey;
+        if (lockKey != null && lockKey.equals(trackKey)
+                && (SystemClock.elapsedRealtime() - optimisticShuffleTimeMs) < OPTIMISTIC_TOGGLE_MS) {
+            if (reportedShuffled == optimisticShuffled) {
+                optimisticShuffleTrackKey = null;
+                return reportedShuffled;
+            }
+            return optimisticShuffled;
+        }
+        optimisticShuffleTrackKey = null;
+        return reportedShuffled;
+    }
 
     public static final class State {
         public final String title;

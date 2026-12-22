@@ -2,7 +2,7 @@
 <resources>
     <string name="app_name">Spotify MD3 Widget</string>
     <string name="widget_name">Spotify MD3</string>
-    <string name="widget_description">Виджет плеера в стиле Material 3 Expressive для Spotify, Dotify и Яндекс Музыки</string>
+    <string name="widget_description">Виджет плеера в стиле Material 3 Expressive для Spotify, Dotify, Яндекс Музыки, SoundCloud и VK Музыки</string>
     <string name="listener_service_name">Spotify MD3 Media Listener</string>
     <string name="default_title">Музыка</string>
     <string name="default_artist">Ничего не играет</string>
@@ -27,6 +27,8 @@
     <string name="player_spotify">Spotify</string>
     <string name="player_dotify">Dotify</string>
     <string name="player_yandex">Яндекс Музыка</string>
+    <string name="player_soundcloud">SoundCloud</string>
+    <string name="player_vk">VK Музыка</string>
     <string name="toast_keep_one_player">Оставьте включённым хотя бы один плеер</string>
     <string name="section_anim_speed">Скорость анимации кнопок</string>
     <string name="anim_off">Выкл</string>

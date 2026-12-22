@@ -9,6 +9,9 @@
         <package android:name="com.spotify.lite" />
         <package android:name="com.dotify.app" />
         <package android:name="ru.yandex.music" />
+        <package android:name="com.soundcloud.android" />
+        <package android:name="com.uma.musicvk" />
+        <package android:name="com.vkontakte.android" />
     </queries>
 
     <application

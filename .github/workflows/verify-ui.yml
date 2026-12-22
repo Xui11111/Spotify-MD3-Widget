@@ -38,7 +38,7 @@ jobs:
             --manifest app/src/main/AndroidManifest.xml \
             --java build/gen \
             --min-sdk-version 31 --target-sdk-version 35 \
-            --version-code 8 --version-name 2.6 \
+            --version-code 9 --version-name 2.7 \
             build/res.zip
 
           find build/gen app/src/main/java -name "*.java" > build/sources.txt

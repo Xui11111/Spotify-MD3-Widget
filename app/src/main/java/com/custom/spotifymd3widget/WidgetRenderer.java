@@ -387,6 +387,9 @@ public final class WidgetRenderer {
                 likeShape = "like".equals(pressed) ? R.drawable.cap_shape_pressed_8 : R.drawable.cap_shape_pill;
             }
             views.setInt(R.id.cap_like, "setBackgroundResource", likeShape);
+            float likeIconDp = "like".equals(pressed) ? 28f : 24f;
+            views.setViewLayoutWidth(R.id.cap_like_icon, likeIconDp, TypedValue.COMPLEX_UNIT_DIP);
+            views.setViewLayoutHeight(R.id.cap_like_icon, likeIconDp, TypedValue.COMPLEX_UNIT_DIP);
             views.setImageViewResource(
                     R.id.cap_like_icon,
                     state.liked ? R.drawable.ic_fav_on_tertiary_solid : R.drawable.ic_fav_border_on_tertiary
@@ -576,22 +579,56 @@ public final class WidgetRenderer {
             }
             if (p >= 0) {
                 float delta = clamp(0.32f * widths[p], 12f, 28f);
+                float minNeighbor = Math.max(MIN_NEIGHBOUR_DP, Math.min(rowH, 44f));
                 boolean hasLeft = (p - 1 >= 0);
                 boolean hasRight = (p + 1 < n);
-                int adjCount = (hasLeft ? 1 : 0) + (hasRight ? 1 : 0);
-                if (adjCount > 0) {
-                    if (hasLeft) {
-                        float maxTake = Math.max(0f, widths[p - 1] - MIN_NEIGHBOUR_DP);
-                        delta = Math.min(delta, maxTake * adjCount);
+                if (!hasLeft || !hasRight) {
+                    int dir = hasLeft ? -1 : 1;
+                    int n1 = p + dir;
+                    int n2 = p + 2 * dir;
+                    if (n1 >= 0 && n1 < n) {
+                        float slack1 = Math.max(0f, widths[n1] - minNeighbor);
+                        if (n2 >= 0 && n2 < n) {
+                            float slack2 = Math.max(0f, widths[n2] - minNeighbor);
+                            float target = Math.min(delta, slack1 + slack2);
+                            float take1 = Math.min(target * 0.6f, slack1);
+                            float take2 = Math.min(target - take1, slack2);
+                            float rem = target - take1 - take2;
+                            if (rem > 0f) {
+                                float extra1 = Math.min(rem, slack1 - take1);
+                                take1 += extra1;
+                                rem -= extra1;
+                            }
+                            if (rem > 0f) {
+                                take2 += Math.min(rem, slack2 - take2);
+                            }
+                            widths[n1] -= take1;
+                            widths[n2] -= take2;
+                            widths[p] += take1 + take2;
+                        } else {
+                            float take1 = Math.min(delta, slack1);
+                            widths[n1] -= take1;
+                            widths[p] += take1;
+                        }
                     }
-                    if (hasRight) {
-                        float maxTake = Math.max(0f, widths[p + 1] - MIN_NEIGHBOUR_DP);
-                        delta = Math.min(delta, maxTake * adjCount);
+                } else {
+                    float slackL = Math.max(0f, widths[p - 1] - minNeighbor);
+                    float slackR = Math.max(0f, widths[p + 1] - minNeighbor);
+                    float target = Math.min(delta, slackL + slackR);
+                    float takeL = Math.min(target * 0.5f, slackL);
+                    float takeR = Math.min(target * 0.5f, slackR);
+                    float rem = target - takeL - takeR;
+                    if (rem > 0f) {
+                        float extraL = Math.min(rem, slackL - takeL);
+                        takeL += extraL;
+                        rem -= extraL;
                     }
-                    float takeEach = delta / adjCount;
-                    if (hasLeft) widths[p - 1] -= takeEach;
-                    if (hasRight) widths[p + 1] -= takeEach;
-                    widths[p] += delta;
+                    if (rem > 0f) {
+                        takeR += Math.min(rem, slackR - takeR);
+                    }
+                    widths[p - 1] -= takeL;
+                    widths[p + 1] -= takeR;
+                    widths[p] += takeL + takeR;
                 }
             }
         }

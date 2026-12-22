@@ -36,6 +36,8 @@ public class MainActivity extends Activity {
     private Button btnPlayerSpotify;
     private Button btnPlayerDotify;
     private Button btnPlayerYandex;
+    private Button btnPlayerSoundCloud;
+    private Button btnPlayerVk;
     private Button[] animButtons;
     private String demoPressCap = null;
 
@@ -93,9 +95,13 @@ public class MainActivity extends Activity {
         btnPlayerSpotify = findViewById(R.id.btn_player_spotify);
         btnPlayerDotify = findViewById(R.id.btn_player_dotify);
         btnPlayerYandex = findViewById(R.id.btn_player_yandex);
+        btnPlayerSoundCloud = findViewById(R.id.btn_player_soundcloud);
+        btnPlayerVk = findViewById(R.id.btn_player_vk);
         btnPlayerSpotify.setOnClickListener(v -> togglePlayer(MediaPlayerRegistry.Player.SPOTIFY));
         btnPlayerDotify.setOnClickListener(v -> togglePlayer(MediaPlayerRegistry.Player.DOTIFY));
         btnPlayerYandex.setOnClickListener(v -> togglePlayer(MediaPlayerRegistry.Player.YANDEX_MUSIC));
+        btnPlayerSoundCloud.setOnClickListener(v -> togglePlayer(MediaPlayerRegistry.Player.SOUNDCLOUD));
+        btnPlayerVk.setOnClickListener(v -> togglePlayer(MediaPlayerRegistry.Player.VK_MUSIC));
 
         animButtons = new Button[] {
                 findViewById(R.id.btn_anim_off),
@@ -190,6 +196,8 @@ public class MainActivity extends Activity {
         applyPillState(btnPlayerSpotify, SpotifyStateStore.isPlayerEnabled(this, MediaPlayerRegistry.Player.SPOTIFY));
         applyPillState(btnPlayerDotify, SpotifyStateStore.isPlayerEnabled(this, MediaPlayerRegistry.Player.DOTIFY));
         applyPillState(btnPlayerYandex, SpotifyStateStore.isPlayerEnabled(this, MediaPlayerRegistry.Player.YANDEX_MUSIC));
+        applyPillState(btnPlayerSoundCloud, SpotifyStateStore.isPlayerEnabled(this, MediaPlayerRegistry.Player.SOUNDCLOUD));
+        applyPillState(btnPlayerVk, SpotifyStateStore.isPlayerEnabled(this, MediaPlayerRegistry.Player.VK_MUSIC));
     }
 
     private void refreshAnimButtons() {
