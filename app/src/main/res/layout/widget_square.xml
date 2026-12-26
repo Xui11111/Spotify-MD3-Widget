@@ -37,29 +37,17 @@
                 android:layout_height="0dp"
                 android:layout_weight="1" />
 
-            <FrameLayout
+            <ImageView
                 android:id="@+id/cap_open"
                 android:layout_width="46dp"
                 android:layout_height="32dp"
                 android:background="@drawable/cap_shape_pill"
+                android:backgroundTint="@color/md3_surface_container_high"
                 android:clipToOutline="true"
                 android:contentDescription="@string/cd_open_player"
-                android:foreground="@drawable/ripple_overlay_on_surface">
-
-                <FrameLayout
-                    android:id="@+id/cap_open_fill"
-                    android:layout_width="match_parent"
-                    android:layout_height="match_parent"
-                    android:background="@color/md3_surface_container_high" />
-
-                <ImageView
-                    android:id="@+id/cap_open_icon"
-                    android:layout_width="22dp"
-                    android:layout_height="22dp"
-                    android:layout_gravity="center"
-                    android:importantForAccessibility="no"
-                    android:src="@drawable/ic_spotify_mark" />
-            </FrameLayout>
+                android:foreground="@drawable/ripple_overlay_on_surface"
+                android:scaleType="center"
+                android:src="@drawable/ic_spotify_mark" />
         </LinearLayout>
 
         <LinearLayout
@@ -167,82 +155,46 @@
             android:gravity="center"
             android:orientation="horizontal">
 
-            <FrameLayout
+            <ImageView
                 android:id="@+id/cap_prev"
                 android:layout_width="0dp"
                 android:layout_height="match_parent"
                 android:layout_weight="1"
                 android:background="@drawable/cap_shape_pill"
+                android:backgroundTint="@color/md3_secondary_container"
                 android:clipToOutline="true"
                 android:contentDescription="@string/cd_prev"
-                android:foreground="@drawable/ripple_overlay_on_secondary">
+                android:foreground="@drawable/ripple_overlay_on_secondary"
+                android:scaleType="center"
+                android:src="@drawable/ic_prev_on_secondary" />
 
-                <FrameLayout
-                    android:id="@+id/cap_prev_fill"
-                    android:layout_width="match_parent"
-                    android:layout_height="match_parent"
-                    android:background="@color/md3_secondary_container" />
-
-                <ImageView
-                    android:id="@+id/cap_prev_icon"
-                    android:layout_width="24dp"
-                    android:layout_height="24dp"
-                    android:layout_gravity="center"
-                    android:importantForAccessibility="no"
-                    android:src="@drawable/ic_prev_on_secondary" />
-            </FrameLayout>
-
-            <FrameLayout
+            <ImageView
                 android:id="@+id/cap_play"
                 android:layout_width="0dp"
                 android:layout_height="match_parent"
                 android:layout_marginStart="6dp"
                 android:layout_weight="1.5"
                 android:background="@drawable/cap_shape_pill"
+                android:backgroundTint="@color/md3_primary"
                 android:clipToOutline="true"
                 android:contentDescription="@string/cd_play_pause"
-                android:foreground="@drawable/ripple_overlay_on_primary">
+                android:foreground="@drawable/ripple_overlay_on_primary"
+                android:scaleType="center"
+                android:src="@drawable/ic_play_on_primary" />
 
-                <FrameLayout
-                    android:id="@+id/cap_play_fill"
-                    android:layout_width="match_parent"
-                    android:layout_height="match_parent"
-                    android:background="@color/md3_primary" />
-
-                <ImageView
-                    android:id="@+id/cap_play_icon"
-                    android:layout_width="24dp"
-                    android:layout_height="24dp"
-                    android:layout_gravity="center"
-                    android:importantForAccessibility="no"
-                    android:src="@drawable/ic_play_on_primary" />
-            </FrameLayout>
-
-            <FrameLayout
+            <ImageView
                 android:id="@+id/cap_next"
                 android:layout_width="0dp"
                 android:layout_height="match_parent"
                 android:layout_marginStart="6dp"
                 android:layout_weight="1"
                 android:background="@drawable/cap_shape_pill"
+                android:backgroundTint="@color/md3_secondary_container"
                 android:clipToOutline="true"
                 android:contentDescription="@string/cd_next"
-                android:foreground="@drawable/ripple_overlay_on_secondary">
-
-                <FrameLayout
-                    android:id="@+id/cap_next_fill"
-                    android:layout_width="match_parent"
-                    android:layout_height="match_parent"
-                    android:background="@color/md3_secondary_container" />
-
-                <ImageView
-                    android:id="@+id/cap_next_icon"
-                    android:layout_width="24dp"
-                    android:layout_height="24dp"
-                    android:layout_gravity="center"
-                    android:importantForAccessibility="no"
-                    android:src="@drawable/ic_next_on_secondary" />
-            </FrameLayout>
+                android:foreground="@drawable/ripple_overlay_on_secondary"
+                android:scaleType="center"
+                android:src="@drawable/ic_next_on_secondary" />
 
             <FrameLayout
                 android:id="@+id/arm0"

@@ -20,8 +20,6 @@ import java.io.File;
 import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.io.InputStream;
-import java.net.HttpURLConnection;
-import java.net.URL;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.util.Arrays;
@@ -368,12 +366,12 @@ public final class SpotifyStateStore {
             case ANIM_OFF:
                 return 0L;
             case ANIM_MEDIUM:
-                return 150L;
+                return 190L;
             case ANIM_SLOW:
-                return 220L;
+                return 260L;
             case ANIM_FAST:
             default:
-                return 90L;
+                return 130L;
         }
     }
 
@@ -690,19 +688,6 @@ public final class SpotifyStateStore {
                 try (InputStream in = context.getContentResolver().openInputStream(Uri.parse(uriString))) {
                     if (in == null) return null;
                     bytes = readAllBytes(in);
-                }
-            } else if (uriString.startsWith("http://") || uriString.startsWith("https://")) {
-                HttpURLConnection conn = (HttpURLConnection) new URL(uriString).openConnection();
-                conn.setConnectTimeout(5000);
-                conn.setReadTimeout(5000);
-                conn.setInstanceFollowRedirects(true);
-                try {
-                    if (conn.getResponseCode() >= 400) return null;
-                    try (InputStream in = conn.getInputStream()) {
-                        bytes = readAllBytes(in);
-                    }
-                } finally {
-                    conn.disconnect();
                 }
             } else {
                 return null;

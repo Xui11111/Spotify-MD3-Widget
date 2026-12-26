@@ -386,7 +386,7 @@ public class SpotifyMediaListenerService extends NotificationListenerService {
                 || Math.abs(afterLive - beforeLive) > 1200L;
 
         ProgressTicker.sync(this);
-        if (visualChanged && (trackChanged || !PressAnimator.isAnimating())) {
+        if (visualChanged && (forceArtUpdate || !PressAnimator.isAnimating())) {
             SpotifyMd3WidgetProvider.updateAllWidgets(this);
         }
         if (forceArtUpdate) {

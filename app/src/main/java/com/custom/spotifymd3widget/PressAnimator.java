@@ -10,7 +10,7 @@ import java.util.List;
 
 public final class PressAnimator {
     private static final Handler HANDLER = new Handler(Looper.getMainLooper());
-    private static final long RESET_DELAY_MS = 280L;
+    private static final long RESET_DELAY_MS = 320L;
 
     public static int armsVisible = 0;
     public static int pressedWidgetId = -1;

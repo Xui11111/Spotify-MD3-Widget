@@ -2,8 +2,6 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="com.custom.spotifymd3widget">
 
-    <uses-permission android:name="android.permission.INTERNET" />
-
     <queries>
         <package android:name="com.spotify.music" />
         <package android:name="com.spotify.lite" />
@@ -15,7 +13,7 @@
     </queries>
 
     <application
-        android:allowBackup="true"
+        android:allowBackup="false"
         android:icon="@drawable/ic_launcher_foreground"
         android:label="@string/app_name"
         android:supportsRtl="true"
@@ -36,12 +34,6 @@
             android:label="@string/widget_name">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
-                <action android:name="com.custom.spotifymd3widget.ACTION_PLAY_PAUSE" />
-                <action android:name="com.custom.spotifymd3widget.ACTION_PREV" />
-                <action android:name="com.custom.spotifymd3widget.ACTION_NEXT" />
-                <action android:name="com.custom.spotifymd3widget.ACTION_SHUFFLE" />
-                <action android:name="com.custom.spotifymd3widget.ACTION_LIKE" />
-                <action android:name="com.custom.spotifymd3widget.ACTION_OPEN_SPOTIFY" />
             </intent-filter>
             <meta-data
                 android:name="android.appwidget.provider"
@@ -50,12 +42,15 @@
 
         <service
             android:name=".SpotifyMediaListenerService"
-            android:exported="false"
+            android:exported="true"
             android:label="@string/listener_service_name"
             android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
             <intent-filter>
                 <action android:name="android.service.notification.NotificationListenerService" />
             </intent-filter>
+            <meta-data
+                android:name="android.service.notification.default_filter_types"
+                android:value="ongoing" />
         </service>
 
         <provider

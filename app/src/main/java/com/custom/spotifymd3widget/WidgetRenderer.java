@@ -236,18 +236,18 @@ public final class WidgetRenderer {
         }
 
         if (kind == LayoutKind.SQUARE || kind == LayoutKind.LARGE) {
-            applyBgColor(
+            applyBgTint(
                     views,
-                    R.id.cap_open_fill,
+                    R.id.cap_open,
                     palette,
                     palette != null ? palette.light.surfaceContainerHigh : 0,
                     palette != null ? palette.dark.surfaceContainerHigh : 0,
                     R.color.md3_surface_container_high
             );
-            views.setImageViewResource(R.id.cap_open_icon, MediaPlayerRegistry.getIconRes(state.activePackage));
+            views.setImageViewResource(R.id.cap_open, MediaPlayerRegistry.getIconRes(state.activePackage));
             applyIconColor(
                     views,
-                    R.id.cap_open_icon,
+                    R.id.cap_open,
                     palette,
                     palette != null ? palette.light.onSurface : 0,
                     palette != null ? palette.dark.onSurface : 0,
@@ -265,9 +265,9 @@ public final class WidgetRenderer {
                 "setBackgroundResource",
                 "prev".equals(pressed) ? R.drawable.cap_shape_pressed_8 : R.drawable.cap_shape_pill
         );
-        applyBgColor(
+        applyBgTint(
                 views,
-                R.id.cap_prev_fill,
+                R.id.cap_prev,
                 palette,
                 palette != null ? palette.light.secondaryContainer : 0,
                 palette != null ? palette.dark.secondaryContainer : 0,
@@ -275,7 +275,7 @@ public final class WidgetRenderer {
         );
         applyIconColor(
                 views,
-                R.id.cap_prev_icon,
+                R.id.cap_prev,
                 palette,
                 palette != null ? palette.light.onSecondaryContainer : 0,
                 palette != null ? palette.dark.onSecondaryContainer : 0,
@@ -288,9 +288,9 @@ public final class WidgetRenderer {
                 "setBackgroundResource",
                 "next".equals(pressed) ? R.drawable.cap_shape_pressed_8 : R.drawable.cap_shape_pill
         );
-        applyBgColor(
+        applyBgTint(
                 views,
-                R.id.cap_next_fill,
+                R.id.cap_next,
                 palette,
                 palette != null ? palette.light.secondaryContainer : 0,
                 palette != null ? palette.dark.secondaryContainer : 0,
@@ -298,7 +298,7 @@ public final class WidgetRenderer {
         );
         applyIconColor(
                 views,
-                R.id.cap_next_icon,
+                R.id.cap_next,
                 palette,
                 palette != null ? palette.light.onSecondaryContainer : 0,
                 palette != null ? palette.dark.onSecondaryContainer : 0,
@@ -313,21 +313,21 @@ public final class WidgetRenderer {
             playShape = "play".equals(pressed) ? R.drawable.cap_shape_pressed_9 : R.drawable.cap_shape_pill;
         }
         views.setInt(R.id.cap_play, "setBackgroundResource", playShape);
-        applyBgColor(
+        applyBgTint(
                 views,
-                R.id.cap_play_fill,
+                R.id.cap_play,
                 palette,
                 palette != null ? palette.light.primary : 0,
                 palette != null ? palette.dark.primary : 0,
                 R.color.md3_primary
         );
         views.setImageViewResource(
-                R.id.cap_play_icon,
+                R.id.cap_play,
                 state.isPlaying ? R.drawable.ic_pause_on_primary : R.drawable.ic_play_on_primary
         );
         applyIconColor(
                 views,
-                R.id.cap_play_icon,
+                R.id.cap_play,
                 palette,
                 palette != null ? palette.light.onPrimary : 0,
                 palette != null ? palette.dark.onPrimary : 0,
@@ -344,9 +344,9 @@ public final class WidgetRenderer {
             }
             views.setInt(R.id.cap_shuffle, "setBackgroundResource", shuffleShape);
             if (state.shuffled) {
-                applyBgColor(
+                applyBgTint(
                         views,
-                        R.id.cap_shuffle_fill,
+                        R.id.cap_shuffle,
                         palette,
                         palette != null ? palette.light.primaryContainer : 0,
                         palette != null ? palette.dark.primaryContainer : 0,
@@ -354,16 +354,16 @@ public final class WidgetRenderer {
                 );
                 applyIconColor(
                         views,
-                        R.id.cap_shuffle_icon,
+                        R.id.cap_shuffle,
                         palette,
                         palette != null ? palette.light.onPrimaryContainer : 0,
                         palette != null ? palette.dark.onPrimaryContainer : 0,
                         R.color.md3_on_primary_container
                 );
             } else {
-                applyBgColor(
+                applyBgTint(
                         views,
-                        R.id.cap_shuffle_fill,
+                        R.id.cap_shuffle,
                         palette,
                         palette != null ? palette.light.surfaceContainerHighest : 0,
                         palette != null ? palette.dark.surfaceContainerHighest : 0,
@@ -371,7 +371,7 @@ public final class WidgetRenderer {
                 );
                 applyIconColor(
                         views,
-                        R.id.cap_shuffle_icon,
+                        R.id.cap_shuffle,
                         palette,
                         palette != null ? palette.light.onSurfaceVariant : 0,
                         palette != null ? palette.dark.onSurfaceVariant : 0,
@@ -387,17 +387,14 @@ public final class WidgetRenderer {
                 likeShape = "like".equals(pressed) ? R.drawable.cap_shape_pressed_8 : R.drawable.cap_shape_pill;
             }
             views.setInt(R.id.cap_like, "setBackgroundResource", likeShape);
-            float likeIconDp = "like".equals(pressed) ? 28f : 24f;
-            views.setViewLayoutWidth(R.id.cap_like_icon, likeIconDp, TypedValue.COMPLEX_UNIT_DIP);
-            views.setViewLayoutHeight(R.id.cap_like_icon, likeIconDp, TypedValue.COMPLEX_UNIT_DIP);
             views.setImageViewResource(
-                    R.id.cap_like_icon,
+                    R.id.cap_like,
                     state.liked ? R.drawable.ic_fav_on_tertiary_solid : R.drawable.ic_fav_border_on_tertiary
             );
             if (state.liked) {
-                applyBgColor(
+                applyBgTint(
                         views,
-                        R.id.cap_like_fill,
+                        R.id.cap_like,
                         palette,
                         palette != null ? palette.light.tertiary : 0,
                         palette != null ? palette.dark.tertiary : 0,
@@ -405,16 +402,16 @@ public final class WidgetRenderer {
                 );
                 applyIconColor(
                         views,
-                        R.id.cap_like_icon,
+                        R.id.cap_like,
                         palette,
                         palette != null ? palette.light.onTertiary : 0,
                         palette != null ? palette.dark.onTertiary : 0,
                         R.color.md3_on_tertiary
                 );
             } else {
-                applyBgColor(
+                applyBgTint(
                         views,
-                        R.id.cap_like_fill,
+                        R.id.cap_like,
                         palette,
                         palette != null ? palette.light.tertiaryContainer : 0,
                         palette != null ? palette.dark.tertiaryContainer : 0,
@@ -422,7 +419,7 @@ public final class WidgetRenderer {
                 );
                 applyIconColor(
                         views,
-                        R.id.cap_like_icon,
+                        R.id.cap_like,
                         palette,
                         palette != null ? palette.light.onTertiaryContainer : 0,
                         palette != null ? palette.dark.onTertiaryContainer : 0,
@@ -578,57 +575,25 @@ public final class WidgetRenderer {
                 }
             }
             if (p >= 0) {
-                float delta = clamp(0.32f * widths[p], 12f, 28f);
-                float minNeighbor = Math.max(MIN_NEIGHBOUR_DP, Math.min(rowH, 44f));
+                float delta = clamp(0.34f * widths[p], 12f, 26f);
                 boolean hasLeft = (p - 1 >= 0);
                 boolean hasRight = (p + 1 < n);
-                if (!hasLeft || !hasRight) {
-                    int dir = hasLeft ? -1 : 1;
-                    int n1 = p + dir;
-                    int n2 = p + 2 * dir;
-                    if (n1 >= 0 && n1 < n) {
-                        float slack1 = Math.max(0f, widths[n1] - minNeighbor);
-                        if (n2 >= 0 && n2 < n) {
-                            float slack2 = Math.max(0f, widths[n2] - minNeighbor);
-                            float target = Math.min(delta, slack1 + slack2);
-                            float take1 = Math.min(target * 0.6f, slack1);
-                            float take2 = Math.min(target - take1, slack2);
-                            float rem = target - take1 - take2;
-                            if (rem > 0f) {
-                                float extra1 = Math.min(rem, slack1 - take1);
-                                take1 += extra1;
-                                rem -= extra1;
-                            }
-                            if (rem > 0f) {
-                                take2 += Math.min(rem, slack2 - take2);
-                            }
-                            widths[n1] -= take1;
-                            widths[n2] -= take2;
-                            widths[p] += take1 + take2;
-                        } else {
-                            float take1 = Math.min(delta, slack1);
-                            widths[n1] -= take1;
-                            widths[p] += take1;
-                        }
+                int adjCount = (hasLeft ? 1 : 0) + (hasRight ? 1 : 0);
+                if (adjCount > 0) {
+                    if (hasLeft) {
+                        float minLeft = Math.min(MIN_NEIGHBOUR_DP, widths[p - 1] * 0.72f);
+                        float maxTake = Math.max(0f, widths[p - 1] - minLeft);
+                        delta = Math.min(delta, maxTake * adjCount);
                     }
-                } else {
-                    float slackL = Math.max(0f, widths[p - 1] - minNeighbor);
-                    float slackR = Math.max(0f, widths[p + 1] - minNeighbor);
-                    float target = Math.min(delta, slackL + slackR);
-                    float takeL = Math.min(target * 0.5f, slackL);
-                    float takeR = Math.min(target * 0.5f, slackR);
-                    float rem = target - takeL - takeR;
-                    if (rem > 0f) {
-                        float extraL = Math.min(rem, slackL - takeL);
-                        takeL += extraL;
-                        rem -= extraL;
+                    if (hasRight) {
+                        float minRight = Math.min(MIN_NEIGHBOUR_DP, widths[p + 1] * 0.72f);
+                        float maxTake = Math.max(0f, widths[p + 1] - minRight);
+                        delta = Math.min(delta, maxTake * adjCount);
                     }
-                    if (rem > 0f) {
-                        takeR += Math.min(rem, slackR - takeR);
-                    }
-                    widths[p - 1] -= takeL;
-                    widths[p + 1] -= takeR;
-                    widths[p] += takeL + takeR;
+                    float takeEach = delta / adjCount;
+                    if (hasLeft) widths[p - 1] -= takeEach;
+                    if (hasRight) widths[p + 1] -= takeEach;
+                    widths[p] += delta;
                 }
             }
         }
@@ -683,6 +648,26 @@ public final class WidgetRenderer {
             views.setColorInt(viewId, "setBackgroundColor", lightColor, darkColor);
         } else {
             views.setColor(viewId, "setBackgroundColor", fallbackColorRes);
+        }
+    }
+
+    private static void applyBgTint(
+            RemoteViews views,
+            int viewId,
+            AlbumPaletteExtractor.PalettePair palette,
+            int lightColor,
+            int darkColor,
+            int fallbackColorRes
+    ) {
+        if (palette != null) {
+            views.setColorStateList(
+                    viewId,
+                    "setBackgroundTintList",
+                    ColorStateList.valueOf(lightColor),
+                    ColorStateList.valueOf(darkColor)
+            );
+        } else {
+            views.setColorStateList(viewId, "setBackgroundTintList", fallbackColorRes);
         }
     }
 
